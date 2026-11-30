@@ -161,6 +161,30 @@ try {
   await C('POST', '/api/me/listings', { type: 'match', data: { petName: 'Rex', breed: 'SRD', bio: 'brincalhão' } });
   ok((await A('GET', '/api/listings?type=match')).data.listings.length === 1, 'cada tutor tem um só perfil no PetMatch');
   ok((await A('DELETE', `/api/me/listings/${pro.id}`)).status === 404, 'ninguém apaga o cadastro de outra pessoa');
+  // ---- adoção ----
+  const doa = (await A('POST', '/api/me/listings', { type: 'adopt', data: { petName: 'Pipoca', species: 'cão', area: 'Centro', status: 'disponivel' } })).data.listing;
+  ok(doa && (await anon('GET', '/api/listings?type=adopt')).data.listings.some(l => l.id === doa.id), 'pet para adoção aparece para todos, até visitantes');
+  const ped = (await B('POST', '/api/me/services', { kind: 'adoption', title: 'Adotar Pipoca', listingId: doa.id, note: 'Tenho quintal' })).data.service;
+  ok(ped.status === 'pendente', 'pedido de adoção começa pendente');
+  ok((await A('GET', '/api/me/services')).data.received.some(x => x.id === ped.id && x.note === 'Tenho quintal' && !JSON.stringify(x.client).includes('@')), 'quem doa recebe o pedido (sem e-mail do adotante)');
+  ok((await C('PATCH', `/api/me/received/${ped.id}`, { status: 'aprovado' })).status === 404, 'só quem doa aprova a adoção');
+  await A('PATCH', `/api/me/received/${ped.id}`, { status: 'aprovado' });
+  ok((await B('GET', '/api/me/services')).data.services.find(x => x.id === ped.id).status === 'aprovado' && (await anon('GET', '/api/listings?type=adopt')).data.listings.find(l => l.id === doa.id).data.status === 'adotado', 'aprovado: adotante vê, e o pet fica como adotado');
+  // ---- tutor anjo ----
+  const anj = (await A('POST', '/api/me/listings', { type: 'angel', data: { petName: 'Thor', cycleDays: 7, start: '2026-12-01', maxGuardians: 3 } })).data.listing;
+  ok((await B('POST', `/api/listings/${anj.id}/join`, { msg: 'Moro perto' })).data.listing.myStatus === 'pendente', 'pedido para ser tutor anjo fica pendente');
+  ok((await A('GET', '/api/listings?type=angel')).data.listings.find(l => l.id === anj.id).pending.length === 1 && !(await C('GET', '/api/listings?type=angel')).data.listings.find(l => l.id === anj.id).pending, 'só o tutor principal vê os pedidos pendentes');
+  ok((await C('PATCH', `/api/me/listings/${anj.id}/members/${(await B('GET', '/api/auth/me')).data.user.id}`, { approve: true })).status === 404, 'outra pessoa não aprova tutores anjo');
+  await A('PATCH', `/api/me/listings/${anj.id}/members/${(await B('GET', '/api/auth/me')).data.user.id}`, { approve: true });
+  ok((await C('GET', '/api/listings?type=angel')).data.listings.find(l => l.id === anj.id).guardians.length === 1, 'aprovado entra no rodízio da guarda');
+  await C('POST', `/api/listings/${anj.id}/join`, {});
+  // ---- petsitter ----
+  await B('POST', '/api/me/listings', { type: 'sitter', data: { name: 'Bia Sitter', area: 'Pinheiros', lat: -23.5671234, lng: -46.6912345 } });
+  await C('POST', '/api/me/listings', { type: 'sitter', data: { name: 'Caio Sitter', area: 'Tatuapé', lat: -23.5401, lng: -46.5764 } });
+  const perto = (await anon('GET', '/api/listings?type=sitter&lat=-23.566&lng=-46.69')).data.listings;
+  ok(perto[0].data.name === 'Bia Sitter' && perto[0].distKm < 2 && perto[1].distKm > 8, 'petsitters ordenados pela distância');
+  ok(perto.every(l => l.data.lat === undefined && l.data.lng === undefined), 'a localização exata do petsitter nunca é mostrada');
+  ok((await anon('GET', '/api/listings?type=sitter&q=tatuape')).data.listings.length === 1, 'busca de petsitter por bairro, sem acento');
   await A('PUT', '/api/me/profile', { state: { xp: 77 } });
   const brd = (await A('GET', '/api/board')).data.board;
   ok(brd.some(x => x.xp === 77 && x.me) && !JSON.stringify(brd).includes('@'), 'placar mostra XP real sem e-mail');

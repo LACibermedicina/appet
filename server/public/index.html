@@ -728,6 +728,12 @@ body.haswin .wg.w-live{background:linear-gradient(110deg,#ff4d6d,#ff9f43)}
 .w-hello .quickprompt{width:100%;max-width:100%;box-sizing:border-box;margin:0}
 .wbtn{font-size:12px;font-weight:700;background:rgba(255,255,255,.7);border-radius:99px;padding:4px 9px;color:var(--violet)}
 .wbtn:hover{background:#fff}
+
+.adcard .adph{height:150px;border-radius:14px;background:#fff4e8 center/cover;display:grid;place-items:center;font-size:56px;position:relative}
+.adcard.done{opacity:.7}.adok{position:absolute;top:8px;left:8px;background:#8b5cf6;color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.rot{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:6px 0 8px}
+.rot div{background:#f6f3ff;border-radius:10px;padding:6px 8px;font-size:12px}.rot div b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rot small{color:var(--ink3)}
+.rot div.now{background:linear-gradient(120deg,#8b5cf6,#ff6fa8);color:#fff}.rot div.now small{color:#fff}
 </style>
 </head>
 <body>
@@ -878,6 +884,9 @@ const APPS={
   rotina:{n:'Rotina',e:'🥣',g:'linear-gradient(135deg,#fdcb6e,#e17055)',d:'Ração, horários, estoque e passeios'},
   poetia:{n:'Poetia',e:'🌙',g:'linear-gradient(135deg,#5b3aa8,#c26bd1)',d:'Poesia, sons e calma para pet e tutor'},
   match:{n:'PetMatch',e:'💞',g:'linear-gradient(135deg,#ff6fa8,#ff9f43)',d:'Match entre pets: amizade ou algo mais'},
+  adocao:{n:'Adoção',e:'🏡',g:'linear-gradient(135deg,#ff8a5c,#ffd27a)',d:'Adote ou doe um pet com responsabilidade'},
+  anjo:{n:'Tutor Anjo',e:'👼',g:'linear-gradient(135deg,#a78bfa,#89f7fe)',d:'Guarda compartilhada do pet em ciclos'},
+  sitters:{n:'Petsitters',e:'📍',g:'linear-gradient(135deg,#2ed8a3,#3fa9ff)',d:'Encontre quem cuida do pet perto de você'},
   lives:{n:'Lives',e:'🔴',g:'linear-gradient(135deg,#ff4d6d,#ff9f43)',d:'Transmita e assista pets ao vivo'},
   appetv:{n:'APPeTV',e:'📺',g:'linear-gradient(135deg,#ff6f61,#ffd0a0)',d:'Stories, reels e aventuras em loop na TV'},
   consulta:{n:'Consulta IA',e:'🤖',g:'linear-gradient(135deg,#0abde3,#5f27cd)',d:'Tire dúvidas com IA e faça videoconsulta'},
@@ -890,6 +899,9 @@ const icon=(id,extra='')=>`<div class="ai" style="background:${APPS[id].g};--g:$
 
 /* ---------------- ROUTING (prompt → módulos) ---------------- */
 const ROUTES=[
+ ['adocao',/ado[cç][aã]o|adotar|adote|doar|doa[cç][aã]o|abandon|resgat/],
+ ['anjo',/anjo|guarda compartilhada|compartilh|revezar|rod[ií]zio|ciclo/],
+ ['sitters',/sitter|bab[aá]|cuidador|cuidar.*(casa|enquanto)|visita/],
  ['lives',/\blive|ao vivo|transmit|transmiss/],
  ['match',/match|amig|namor|cruza|parceir|crush|paquera|encontro com/],
  ['appetv',/appetv|\btv\b|televis|assistir/],
@@ -931,6 +943,9 @@ const TIPS={
  match:'Arraste para a direita para dar pata. Se for recíproco, é match!',
  appetv:'Ligue a APPeTV na dock para ver os stories em loop.',
  lives:'Comece uma live do seu pet ou assista quem está ao vivo.',
+ adocao:'Veja pets para adoção ou anuncie um pet que precisa de família.',
+ anjo:'Divida a guarda do pet em ciclos com outros tutores de confiança.',
+ sitters:'Use sua localização para achar petsitters perto de você.',
  carteira:'Escolha um pacote de créditos e pague por Link, Pix, cartão ou link de pagamento.',
  brecho:'Anuncie grátis; a IA sugere descrição e preço justo.',
  consulta:'Descreva o que está acontecendo; se precisar, inicie uma videoconsulta.',
@@ -1393,6 +1408,9 @@ const GUIDE={
  rotina:['#foodF, .wb .grid','Informe a ração e os horários. O estoque é calculado sozinho.'],
  perfil:['#chipCard, .wb','Na ficha ficam a foto, o microchip e o RG do pet.'],
  reels:['#rlFile, #stFile, .wb','Poste um story ou reel, ou assista e reaja aos da comunidade.'],
+ adocao:['[data-adq], [data-adt="doar"]','Toque em “Quero adotar” num pet, ou na aba “Doar um pet” para anunciar.'],
+ anjo:['#anNew, [data-anj]','Crie a guarda compartilhada do seu pet ou peça para ser tutor anjo de outro.'],
+ sitters:['#sitLoc','Toque em “Usar minha localização” (ou digite o bairro) para ver petsitters por distância.'],
  lives:['#lNew','Escreva um título e toque em “Começar live”. Quem está ao vivo aparece logo abaixo.'],
  appetv:['#tv','A APPeTV passa os stories em loop. Arraste, minimize ou maximize.'],
  match:['#deck, #mJoin','Dê pata nos pets de que gostar. Se o outro tutor também der, vira match.'],
@@ -1501,9 +1519,9 @@ setInterval(()=>{document.body.classList.toggle('haswin',Object.keys(wins).some(
    ========================================================= */
 const GROUPS=[
  {id:'g_pet',n:'Meu Pet',e:'🐶',g:'linear-gradient(135deg,#8b5cf6,#3fa9ff)',d:'Painel, saúde, rotina e ficha',apps:['dashboard','saude','rotina','perfil']},
- {id:'g_com',n:'Comunidade',e:'🎬',g:'linear-gradient(135deg,#ff4d8d,#ffb347)',d:'Reels, lives, TV, match e eventos',apps:['reels','lives','appetv','match','eventos','aventuras']},
+ {id:'g_com',n:'Comunidade',e:'🎬',g:'linear-gradient(135deg,#ff4d8d,#ffb347)',d:'Reels, lives, TV, match e eventos',apps:['reels','lives','appetv','match','adocao','eventos','aventuras']},
  {id:'g_learn',n:'Aprender',e:'🎓',g:'linear-gradient(135deg,#6c5ce7,#a29bfe)',d:'Treino, trilhas, tradução e IA',apps:['adestra','academia','interakao','consulta','poetia']},
- {id:'g_svc',n:'Serviços',e:'🩺',g:'linear-gradient(135deg,#00b894,#55efc4)',d:'Profissionais e PetSurf',apps:['servicos','petsurf']},
+ {id:'g_svc',n:'Serviços',e:'🩺',g:'linear-gradient(135deg,#00b894,#55efc4)',d:'Profissionais, petsitters, PetSurf e tutor anjo',apps:['servicos','sitters','petsurf','anjo']},
  {id:'g_shop',n:'Compras',e:'🛍️',g:'linear-gradient(135deg,#ff6b6b,#ff8fab)',d:'Loja, brechó e carteira',apps:['loja','brecho','carteira']},
 ];
 const groupOf=id=>GROUPS.find(g=>g.apps.includes(id));
@@ -2430,7 +2448,7 @@ const HOSTS=[
    CADASTROS REAIS × EXEMPLOS
    Cada função mostra os cadastros reais; só quando não há nenhum real aparecem exemplos marcados.
    ========================================================= */
-const REAL={pro:[],host:[],item:[],event:[],match:[]};
+const REAL={pro:[],host:[],item:[],event:[],match:[],adopt:[],angel:[],sitter:[]};
 async function loadListings(){
   if(!SERVER)return;
   await Promise.all(Object.keys(REAL).map(async t=>{try{const r=await fetch('/api/listings?type='+t,{credentials:'same-origin'});if(r.ok)REAL[t]=(await r.json()).listings||[]}catch(e){}}));
@@ -2440,24 +2458,27 @@ const exTag='<span class="pill" style="background:#f1eef9;color:var(--ink3)">exe
 function needLogin(then){if(SERVER&&!ME){openAuth(()=>{then&&then()});return true}return false}
 /* contratar algo: fica salvo nos “serviços contratados” (e chega ao prestador, se for real) */
 async function contract(svc){
+  if(svc.example){const {example,...rest}=svc;S.services.unshift({...rest,id:'loc'+Date.now(),status:rest.status||'confirmado',createdAt:new Date().toISOString(),example:true});saveProfile();refreshAll();return true}
   if(needLogin(()=>contract(svc)))return false;
   if(SERVER&&ME){try{const d=await api('/me/services',{method:'POST',body:svc});S.services.unshift(d.service)}catch(e){notify('Não foi possível',e.message,'servicos',4000);return false}}
-  else S.services.unshift({...svc,id:'loc'+Date.now(),status:'confirmado',createdAt:new Date().toISOString()});
+  else S.services.unshift({...svc,id:'loc'+Date.now(),status:svc.status||'confirmado',createdAt:new Date().toISOString()});
   saveProfile();refreshAll();return true;
 }
 /* formulário genérico de cadastro (profissional, anfitrião, evento…) */
-function openListingForm({type,title,intro,fields,onDone,initial={}}){
-  if(needLogin(()=>openListingForm({type,title,intro,fields,onDone,initial})))return;
+function openListingForm({type,title,intro,fields,onDone,initial={},extra={},withPhoto=false}){
+  if(needLogin(()=>openListingForm({type,title,intro,fields,onDone,initial,extra,withPhoto})))return;
   const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
   w.innerHTML=`<div class="modal" style="width:min(520px,100%)"><div class="between"><h2>${title}</h2><button class="btn g sm" id="lfX">✕</button></div><p class="m">${intro||''}</p>
     <form id="lfF">${fields.map(f=>`<div class="f"><label>${f.label}</label>${f.type==='select'?`<select data-k="${f.k}">${f.opts.map(([v,l])=>`<option value="${v}" ${initial[f.k]===v?'selected':''}>${l}</option>`).join('')}</select>`
       :f.type==='textarea'?`<textarea data-k="${f.k}" rows="3" placeholder="${f.ph||''}">${esc(initial[f.k]||'')}</textarea>`
       :`<input data-k="${f.k}" type="${f.type||'text'}" placeholder="${f.ph||''}" value="${esc(initial[f.k]||'')}" ${f.req?'required':''}>`}</div>`).join('')}
+    ${withPhoto?'<div class="f"><label>Foto</label><input type="file" accept="image/*" id="lfPh"><img id="lfPv" style="display:none;max-height:120px;border-radius:12px;margin-top:6px"></div>':''}
     <div class="mact"><span class="mut" style="font-size:12px">Seu e-mail não aparece para ninguém.</span><button class="btn p">Publicar</button></div></form></div>`;
   $('#lfX',w).onclick=()=>w.remove();
-  $('#lfF',w).onsubmit=async e=>{e.preventDefault();const data={};$$('[data-k]',w).forEach(i=>data[i.dataset.k]=i.value.trim());
+  let photo='';const ph=$('#lfPh',w);if(ph)ph.onchange=async()=>{const f=ph.files[0];if(!f)return;photo=await new Promise(r=>loadPhoto(f,r))||'';const pv=$('#lfPv',w);pv.src=photo;pv.style.display='block'};
+  $('#lfF',w).onsubmit=async e=>{e.preventDefault();const data={...extra};$$('[data-k]',w).forEach(i=>data[i.dataset.k]=i.value.trim());
     const btn=$('button.p',w);btn.disabled=true;btn.textContent='Publicando…';
-    try{let l;if(SERVER){l=(await api('/me/listings',{method:'POST',body:{type,data}})).listing}else l={id:'loc'+Date.now(),type,data,mine:true,owner:{name:S.tutor||'Você'}};
+    try{let l;if(SERVER){l=(await api('/me/listings',{method:'POST',body:{type,data,image:photo||undefined}})).listing}else l={id:'loc'+Date.now(),type,data,photo,mine:true,owner:{name:S.tutor||'Você'}};
       REAL[type]=[l,...REAL[type].filter(x=>x.id!==l.id)];w.remove();onDone&&onDone(l);notify('Publicado ✓','Agora outros tutores já encontram o seu cadastro.','servicos',3500)}
     catch(err){btn.disabled=false;btn.textContent='Publicar';notify('Não foi possível publicar',err.message,'servicos',4000)}};
 }
@@ -2517,6 +2538,146 @@ B.petsurf=b=>{
   const c=$('#cStay',b);if(c)c.onclick=()=>{stayOpen=null;rerender('petsurf')};
   $('#hostT',b).onclick=async()=>{const mine=REAL.host.find(l=>l.mine);if(mine){await removeListing('host',mine.id);rerender('petsurf');return}
     openListingForm({type:'host',title:'Quero ser anfitrião',intro:'Outros tutores poderão pedir para você cuidar do pet deles.',fields:HOST_FIELDS,initial:{name:S.tutor||''},onDone:()=>{addXP(10,'Você agora é anfitrião na rede PetSurf!');rerender('petsurf')}})};
+};
+
+/* =========================================================
+   ADOÇÃO & DOAÇÃO
+   ========================================================= */
+const ADOPT_EX=[
+ {id:'exa1',example:true,data:{petName:'Caramelo',species:'cão',breed:'SRD',age:'2 anos',sex:'M',size:'Médio',desc:'Resgatado da rua, muito carinhoso e já sabe passear na guia.',area:'Zona Sul',vaccinated:'sim',neutered:'sim',status:'disponivel'},owner:{name:'ONG Patas (exemplo)'}},
+ {id:'exa2',example:true,data:{petName:'Nina',species:'gato',breed:'SRD',age:'8 meses',sex:'F',size:'Pequeno',desc:'Brincalhona, convive bem com outros gatos.',area:'Centro',vaccinated:'sim',neutered:'nao',status:'disponivel'},owner:{name:'Lar temporário (exemplo)'}},
+ {id:'exa3',example:true,data:{petName:'Bolota',species:'cão',breed:'Shih Tzu',age:'6 anos',sex:'F',size:'Pequeno',desc:'Tutora vai morar fora. Calma, ideal para apartamento.',area:'Zona Oeste',vaccinated:'sim',neutered:'sim',status:'disponivel'},owner:{name:'Doação de tutor (exemplo)'}},
+];
+const ADOPT_FIELDS=[{k:'petName',label:'Nome do pet',req:1},{k:'species',label:'Espécie',type:'select',opts:[['cão','Cão'],['gato','Gato'],['outro','Outro']]},{k:'breed',label:'Raça',ph:'SRD, Shih Tzu…'},{k:'age',label:'Idade',ph:'Ex.: 2 anos'},
+ {k:'sex',label:'Sexo',type:'select',opts:[['M','Macho'],['F','Fêmea']]},{k:'size',label:'Porte',type:'select',opts:[['Pequeno','Pequeno'],['Médio','Médio'],['Grande','Grande']]},
+ {k:'vaccinated',label:'Vacinado?',type:'select',opts:[['sim','Sim'],['nao','Não'],['parcial','Em andamento']]},{k:'neutered',label:'Castrado?',type:'select',opts:[['sim','Sim'],['nao','Não']]},
+ {k:'area',label:'Bairro / cidade',req:1},{k:'desc',label:'Conte sobre o pet e o motivo da doação',type:'textarea',ph:'Temperamento, cuidados, por que está para adoção…'}];
+let adTab='ver',adSp='todos',adOpen=null;
+const adoptList=()=>{const r=REAL.adopt.map(l=>({...l,real:true}));return r.length?r:ADOPT_EX};
+const svcStatus=st=>`<span class="pill ${st==='aprovado'||st==='confirmado'?'ok':st==='recusado'||st==='cancelado'?'bad':'warn'}">${st}</span>`;
+R.adocao=()=>{
+  const L=adoptList().filter(l=>adSp==='todos'||l.data.species===adSp);const ex=L[0]?.example;
+  const myReq=(S.services||[]).filter(x=>x.kind==='adoption');const recv=(S.received||[]).filter(x=>x.kind==='adoption');
+  return `<div class="hero" style="background:linear-gradient(120deg,#ff8a5c,#ffd27a);margin-bottom:12px"><div style="font-size:20px;font-weight:800">Adoção responsável 🏡❤️</div><div style="opacity:.92;font-size:14px;margin-top:4px">Encontre um novo amigo ou ajude um pet a achar uma família. O doador conversa com você e aprova a adoção.</div></div>
+  <div class="tabs">${[['ver','Adotar'],['doar','Doar um pet'],['pedidos',`Pedidos${recv.filter(x=>x.status==='pendente').length?' • '+recv.filter(x=>x.status==='pendente').length:''}`]].map(([k,l])=>`<button data-adt="${k}" class="${adTab===k?'on':''}">${l}</button>`).join('')}</div>
+  ${adTab==='ver'?`<div class="row" style="gap:6px;margin-bottom:10px">${[['todos','Todos'],['cão','🐶 Cães'],['gato','🐱 Gatos']].map(([k,l])=>`<button class="chip ${adSp===k?'on':''}" data-asp="${k}">${l}</button>`).join('')}</div>
+    ${ex?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há pets reais para adoção. Abaixo, exemplos de como vai aparecer.</p>':''}
+    <div class="grid">${L.map(l=>{const d=l.data;const done=d.status==='adotado';const asked=myReq.find(x=>x.listingId===l.id);return `<div class="card adcard ${done?'done':''}">
+      <div class="adph" style="${l.photo?`background-image:url(${l.photo})`:''}">${l.photo?'':d.species==='gato'?'🐱':'🐶'}${done?'<span class="adok">Adotado 💜</span>':''}</div>
+      <div class="between" style="margin-top:8px"><b style="font-size:16px">${esc(d.petName)}</b>${l.example?exTag:''}</div>
+      <div class="mut">${[d.breed,d.age,d.sex==='F'?'fêmea':'macho',d.size].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${d.vaccinated==='sim'?'<span class="pill ok">vacinado</span>':''}${d.neutered==='sim'?'<span class="pill ok">castrado</span>':''}<span class="pill b">📍 ${esc(d.area||'')}</span></div>
+      <p class="mut" style="font-size:13px">${esc(d.desc||'')}</p><div class="mut" style="font-size:12px;margin:4px 0 8px">por ${esc(l.owner?.name||'tutor')}</div>
+      ${l.mine?`<div class="row"><span class="pill v">Seu anúncio</span>${done?'':`<button class="btn s sm" data-adone="${l.id}">Já foi adotado</button>`}<button class="btn g sm" data-adrm="${l.id}">Remover</button></div>`
+       :done?'':asked?`<div class="row">Pedido enviado ${svcStatus(asked.status)}</div>`
+       :adOpen===l.id?`<form class="inline-form" data-adf="${l.id}"><textarea rows="3" required placeholder="Conte sobre você: casa, rotina, outros pets, experiência…"></textarea>${l.example?'<div class="mut" style="font-size:12px">Pet de exemplo: o pedido é só uma simulação.</div>':''}<div class="row"><button class="btn p sm">Enviar pedido</button><button class="btn g sm" type="button" data-adx>Cancelar</button></div></form>`
+       :`<button class="btn p sm" data-adq="${l.id}">Quero adotar</button>`}</div>`}).join('')||'<div class="empty">Nenhum pet nesta categoria agora.</div>'}</div>`
+  :adTab==='doar'?`<div class="card" style="max-width:560px"><b>Precisa doar um pet?</b><p class="mut" style="margin:6px 0 12px">Publique com foto e informações honestas. Você recebe os pedidos aqui, conversa e escolhe a família. Doação é sempre gratuita.</p>
+     <button class="btn p" id="adNew">＋ Anunciar pet para adoção</button></div>
+     <div class="sec">Meus anúncios</div>${REAL.adopt.filter(l=>l.mine).map(l=>`<div class="li card" style="margin-bottom:6px"><span>${l.data.species==='gato'?'🐱':'🐶'}</span><b class="grow">${esc(l.data.petName)}</b>${l.data.status==='adotado'?'<span class="pill ok">adotado</span>':'<span class="pill b">disponível</span>'}</div>`).join('')||'<div class="mut">Nenhum anúncio.</div>'}`
+  :`<div class="sec">Pedidos recebidos (pets que você doa)</div>${recv.map(x=>`<div class="card" style="margin-bottom:8px"><div class="between"><b>${esc(x.title)}</b>${svcStatus(x.status)}</div><div class="mut">de ${esc(x.client?.name||'tutor')} · ${new Date(x.createdAt).toLocaleDateString('pt-BR')}</div>${x.note?`<p style="margin:6px 0;font-size:13px">“${esc(x.note)}”</p>`:''}${x.status==='pendente'?`<div class="row"><button class="btn p sm" data-rcv="${x.id}" data-st="aprovado">Aprovar adoção</button><button class="btn g sm" data-rcv="${x.id}" data-st="recusado">Recusar</button></div>`:''}</div>`).join('')||'<div class="mut">Nenhum pedido recebido.</div>'}
+    <div class="sec">Meus pedidos de adoção</div>${myReq.map(x=>`<div class="li card" style="margin-bottom:6px"><span>🏡</span><div class="grow"><b>${esc(x.title)}</b><div class="mut">${esc(x.with)}</div></div>${svcStatus(x.status)}</div>`).join('')||'<div class="mut">Você ainda não pediu nenhuma adoção.</div>'}`}`;
+};
+B.adocao=b=>{
+  $$('[data-adt]',b).forEach(x=>x.onclick=()=>{adTab=x.dataset.adt;if(adTab==='pedidos')loadServices().then(()=>rerender('adocao'));rerender('adocao')});
+  $$('[data-asp]',b).forEach(x=>x.onclick=()=>{adSp=x.dataset.asp;rerender('adocao')});
+  $$('[data-adq]',b).forEach(x=>x.onclick=()=>{if(!x.dataset.adq.startsWith('exa')&&needLogin(()=>rerender('adocao')))return;adOpen=x.dataset.adq;rerender('adocao')});
+  $$('[data-adx]',b).forEach(x=>x.onclick=()=>{adOpen=null;rerender('adocao')});
+  $$('[data-adf]',b).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const l=adoptList().find(z=>z.id===f.dataset.adf);const note=$('textarea',f).value.trim();
+    const ok=await contract({kind:'adoption',title:'Adotar '+l.data.petName,with:l.owner?.name||'Doador',when:'',emoji:'🏡',note,listingId:l.real?l.id:undefined,...(l.example?{status:'pendente',example:true}:{})});
+    if(ok){adOpen=null;rerender('adocao');notify('Pedido enviado 🏡',`${l.owner?.name||'O doador'} vai ver sua mensagem e responder.`,'adocao',5000)}});
+  const nw=$('#adNew',b);if(nw)nw.onclick=()=>openListingForm({type:'adopt',title:'Anunciar pet para adoção',intro:'Seu anúncio aparece para todos. Seu e-mail fica oculto.',fields:ADOPT_FIELDS,initial:{species:'cão',sex:'M',size:'Médio',vaccinated:'sim',neutered:'nao'},withPhoto:true,extra:{status:'disponivel'},onDone:()=>{adTab='ver';rerender('adocao');addXP(10,'Obrigado por ajudar um pet a achar família 💜')}});
+  $$('[data-adone]',b).forEach(x=>x.onclick=async()=>{const l=REAL.adopt.find(z=>z.id===x.dataset.adone);l.data.status='adotado';if(SERVER)await api('/me/listings/'+l.id,{method:'PATCH',body:{data:{status:'adotado'}}}).catch(()=>{});rerender('adocao')});
+  $$('[data-adrm]',b).forEach(x=>x.onclick=async()=>{await removeListing('adopt',x.dataset.adrm);rerender('adocao')});
+  $$('[data-rcv]',b).forEach(x=>x.onclick=()=>answerReceived(x.dataset.rcv,x.dataset.st,'adocao'));
+};
+async function answerReceived(id,status,app){
+  try{if(SERVER){const d=await api('/me/received/'+id,{method:'PATCH',body:{status}});const i=S.received.findIndex(z=>z.id===id);if(i>=0)S.received[i]=d.service}
+    else{const r=S.received.find(z=>z.id===id);if(r)r.status=status}
+    await loadListings();rerender(app);notify(status==='aprovado'?'Aprovado 💜':'Resposta enviada','A outra pessoa já vê a sua resposta.',app,3500)}
+  catch(e){notify('Não foi possível',e.message,app,3500)}
+}
+
+/* =========================================================
+   TUTOR ANJO: guarda compartilhada do mesmo pet, em ciclos
+   ========================================================= */
+const ANGEL_EX=[{id:'exg1',example:true,data:{petName:'Bento',petEmoji:'🦮',desc:'Tutor viaja a trabalho metade do mês. Bento alterna entre 3 casas do bairro.',cycleDays:7,start:ago(10),area:'Vila Mariana',maxGuardians:3,rules:'Ração própria vai junto. Passeio 2x ao dia.'},owner:{name:'Léo (exemplo)'},guardians:[{name:'Marina (exemplo)'}]}];
+const ANGEL_FIELDS=[{k:'petName',label:'Nome do pet',req:1},{k:'desc',label:'Por que a guarda compartilhada?',type:'textarea',ph:'Ex.: viajo muito; quero que ele tenha companhia; idosa que precisa de ajuda…'},
+ {k:'cycleDays',label:'Duração de cada ciclo (dias)',type:'number',ph:'7'},{k:'start',label:'Início do rodízio',type:'date'},{k:'maxGuardians',label:'Quantas casas no total (com você)',type:'number',ph:'3'},
+ {k:'area',label:'Bairro / cidade',req:1},{k:'rules',label:'Combinados',type:'textarea',ph:'Alimentação, passeios, remédios, veterinário de confiança…'}];
+let anjoOpen=null;
+const angelList=()=>{const r=REAL.angel.map(l=>({...l,real:true}));return r.length?r:ANGEL_EX};
+function rotation(l,n=6){
+  const order=[{name:(l.owner?.name||'Tutor')+' (principal)'},...(l.guardians||[])];const days=+l.data.cycleDays||7;
+  const start=new Date((l.data.start||ago(0))+'T12:00');const t0=Math.floor((now()-start)/DAY/days);
+  return Array.from({length:n},(_,k)=>{const c=Math.max(0,t0)+k;const from=new Date(+start+c*days*DAY);const to=new Date(+from+(days-1)*DAY);
+    return{who:order[c%order.length].name,from,to,now:k===0&&t0>=0}});
+}
+R.anjo=()=>{const L=angelList();const ex=L[0]?.example;const f=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+  return `<div class="hero" style="background:linear-gradient(120deg,#a78bfa,#89f7fe);margin-bottom:12px"><div style="font-size:20px;font-weight:800">Tutor Anjo 👼🐾</div><div style="opacity:.92;font-size:14px;margin-top:4px">Guarda compartilhada: o mesmo pet passa ciclos combinados com cada tutor. Ótimo para quem viaja, mora sozinho ou não consegue cuidar o tempo todo.</div>
+   <div class="row" style="margin-top:12px"><button class="btn sm" style="background:#fff;color:#6c4bd8" id="anNew">＋ Criar guarda do meu pet</button></div></div>
+  ${ex?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há guardas compartilhadas reais. Abaixo, um exemplo.</p>':''}
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))">${L.map(l=>{const d=l.data;const rot=rotation(l);const full=(l.guardians||[]).length+1>=(d.maxGuardians||4);return `<div class="card">
+    <div class="row"><div class="av2" style="background:#f1ecff">${d.petEmoji||'🐶'}</div><div class="grow"><b>${esc(d.petName)}</b> ${l.example?exTag:''}<div class="mut">📍 ${esc(d.area||'')} · ciclos de ${d.cycleDays||7} dias · ${(l.guardians||[]).length+1}/${d.maxGuardians||4} casas</div></div></div>
+    <p class="mut" style="margin:8px 0;font-size:13px">${esc(d.desc||'')}</p>${d.rules?`<div style="font-size:12px;background:#faf8ff;border-radius:10px;padding:8px;margin-bottom:8px">📋 ${esc(d.rules)}</div>`:''}
+    <div class="rot">${rot.map(r=>`<div class="${r.now?'now':''}"><b>${esc(r.who)}</b><small>${f(r.from)} – ${f(r.to)}${r.now?' · agora':''}</small></div>`).join('')}</div>
+    ${l.mine?`${(l.pending||[]).map(p=>`<div class="li" style="padding:6px 0"><span>🙋</span><div class="grow"><b>${esc(p.name)}</b> quer ser tutor anjo${p.msg?`<div class="mut">“${esc(p.msg)}”</div>`:''}</div><button class="btn p sm" data-anok="${l.id}|${p.id}">Aceitar</button><button class="btn g sm" data-anno="${l.id}|${p.id}">Recusar</button></div>`).join('')}<div class="row" style="margin-top:8px"><span class="pill v">Seu pet</span><button class="btn g sm" data-anrm="${l.id}">Encerrar guarda</button></div>`
+     :l.myStatus==='ativo'?`<div class="row"><span class="pill ok">Você é tutor anjo</span><button class="btn g sm" data-anleave="${l.id}">Sair</button></div>`
+     :l.myStatus==='pendente'?'<span class="pill warn">Pedido enviado · aguardando o tutor</span>'
+     :full?'<span class="pill b">Guarda completa</span>'
+     :anjoOpen===l.id?`<form class="inline-form" data-anf="${l.id}"><textarea rows="2" placeholder="Apresente-se: onde mora, rotina, experiência com pets…"></textarea>${l.example?'<div class="mut" style="font-size:12px">Exemplo: pedido simulado.</div>':''}<div class="row"><button class="btn p sm">Pedir para participar</button><button class="btn g sm" type="button" data-anx>Cancelar</button></div></form>`
+     :`<button class="btn p sm" data-anj="${l.id}">Quero ser tutor anjo</button>`}</div>`}).join('')}</div>`};
+B.anjo=b=>{
+  $('#anNew',b).onclick=()=>openListingForm({type:'angel',title:'Criar guarda compartilhada',intro:'Outros tutores pedem para participar e você escolhe quem entra. O rodízio é calculado automaticamente.',fields:ANGEL_FIELDS,
+    initial:{petName:S.pet.name||'',cycleDays:'7',start:ahead(1),maxGuardians:'3'},extra:{petEmoji:S.pet.emoji},onDone:()=>{rerender('anjo');addXP(10,'Guarda compartilhada criada 👼')}});
+  $$('[data-anj]',b).forEach(x=>x.onclick=()=>{if(!x.dataset.anj.startsWith('exg')&&needLogin(()=>rerender('anjo')))return;anjoOpen=x.dataset.anj;rerender('anjo')});
+  $$('[data-anx]',b).forEach(x=>x.onclick=()=>{anjoOpen=null;rerender('anjo')});
+  $$('[data-anf]',b).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const id=f.dataset.anf;const msg=$('textarea',f).value.trim();
+    if(id.startsWith('exg')){ANGEL_EX[0].myStatus='pendente';anjoOpen=null;rerender('anjo');return}
+    try{const d=await api(`/listings/${id}/join`,{method:'POST',body:{msg}});REAL.angel=REAL.angel.map(l=>l.id===id?d.listing:l);anjoOpen=null;rerender('anjo');notify('Pedido enviado 👼','O tutor principal vai responder.','anjo')}catch(err){notify('Não foi possível',err.message,'anjo')}});
+  const mem=async(v,ok)=>{const [lid,uid]=v.split('|');try{const d=await api(`/me/listings/${lid}/members/${uid}`,{method:'PATCH',body:{approve:ok}});REAL.angel=REAL.angel.map(l=>l.id===lid?d.listing:l);rerender('anjo')}catch(e){notify('Erro',e.message,'anjo')}};
+  $$('[data-anok]',b).forEach(x=>x.onclick=()=>mem(x.dataset.anok,true));$$('[data-anno]',b).forEach(x=>x.onclick=()=>mem(x.dataset.anno,false));
+  $$('[data-anleave]',b).forEach(x=>x.onclick=async()=>{await api(`/listings/${x.dataset.anleave}/join`,{method:'DELETE'}).catch(()=>{});await loadListings();rerender('anjo')});
+  $$('[data-anrm]',b).forEach(x=>x.onclick=async()=>{await removeListing('angel',x.dataset.anrm);rerender('anjo')});
+};
+
+/* =========================================================
+   PETSITTERS PERTO DE VOCÊ
+   ========================================================= */
+const SITTER_EX=[{id:'exs1',example:true,data:{name:'Júlia (exemplo)',desc:'Visitas, alimentação e passeios. Experiência com idosos e filhotes.',services:'visita,passeio,pernoite',price:'R$ 45/visita',area:'Pinheiros'},distKm:1.2},
+ {id:'exs2',example:true,data:{name:'Rafael (exemplo)',desc:'Estudante de veterinária, aplica medicação.',services:'visita,medicação',price:'R$ 60/visita',area:'Moema'},distKm:3.8}];
+const SITTER_FIELDS=[{k:'name',label:'Nome que aparece',req:1},{k:'desc',label:'Sobre você',type:'textarea',ph:'Experiência, quais pets aceita, disponibilidade…'},{k:'services',label:'Serviços',ph:'visita, passeio, pernoite, medicação'},{k:'price',label:'Preço',ph:'R$ 50/visita'},{k:'area',label:'Bairro / cidade',req:1},{k:'radius',label:'Atendo até (km)',type:'number',ph:'5'}];
+let SIT={pos:null,q:'',list:null,loading:false,err:'',booking:null};
+async function findSitters(){SIT.loading=true;rerender('sitters');
+  if(!SERVER){SIT.list=[];SIT.loading=false;rerender('sitters');return}
+  const qs=new URLSearchParams({type:'sitter'});if(SIT.pos){qs.set('lat',SIT.pos.lat);qs.set('lng',SIT.pos.lng)}if(SIT.q)qs.set('q',SIT.q);
+  try{SIT.list=(await api('/listings?'+qs)).listings}catch(e){SIT.err=e.message}SIT.loading=false;rerender('sitters')}
+function locateMe(){if(!navigator.geolocation){SIT.err='Seu navegador não informa a localização. Busque pelo bairro.';rerender('sitters');return}
+  SIT.loading=true;SIT.err='';rerender('sitters');
+  navigator.geolocation.getCurrentPosition(p=>{SIT.pos={lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)};findSitters()},()=>{SIT.loading=false;SIT.err='Não foi possível obter a localização. Busque pelo bairro.';rerender('sitters')},{timeout:10000,maximumAge:600000})}
+R.sitters=()=>{const real=SIT.list??REAL.sitter;const L=real.length?real:(SIT.q?[]:SITTER_EX);const mine=REAL.sitter.find(l=>l.mine);
+  return `<div class="hero" style="background:linear-gradient(120deg,#2ed8a3,#3fa9ff);margin-bottom:12px"><div style="font-size:20px;font-weight:800">Petsitters perto de você 📍</div><div style="opacity:.92;font-size:14px;margin-top:4px">Quem cuida do seu pet em casa: visitas, passeios, pernoite e medicação.</div>
+   <form id="sitF" class="row" style="margin-top:12px;flex-wrap:wrap;position:relative;z-index:3"><button type="button" class="btn sm" style="background:#fff;color:#0a8f6a" id="sitLoc">📍 Usar minha localização</button><input id="sitQ" value="${esc(SIT.q)}" placeholder="ou digite o bairro / cidade" style="flex:1;min-width:180px;border:0;border-radius:12px;padding:9px 12px"><button class="btn sm" style="background:rgba(255,255,255,.3);color:#fff">Buscar</button></form></div>
+  <div class="between" style="margin-bottom:8px"><span class="mut">${SIT.loading?'Procurando…':SIT.pos?'Ordenado pela distância de você':SIT.q?'Resultados para “'+esc(SIT.q)+'”':'Petsitters cadastrados'}</span><button class="btn s sm" id="sitMe">${mine?'✓ Você é petsitter · remover':'＋ Quero ser petsitter'}</button></div>
+  ${SIT.err?`<div class="mut" style="color:#c0392b;margin-bottom:8px">${esc(SIT.err)}</div>`:''}
+  ${L[0]?.example?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há petsitters reais. Abaixo, exemplos.</p>':''}
+  <div class="list card">${L.map(l=>{const d=l.data;const svc=String(d.services||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);return `<div><div class="li"><div class="av2" style="background:#e6fbf3">${l.photo?`<img src="${l.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:'🧑‍🍼'}</div>
+   <div class="grow"><b>${esc(d.name)}</b> ${l.example?exTag:''}<div class="mut">📍 ${esc(d.area||'')}${l.distKm!=null?` · <b style="color:#0a8f6a">${l.distKm<1?'menos de 1':l.distKm.toString().replace('.',',')} km</b>`:''}${d.radius?' · atende até '+d.radius+' km':''}</div>
+   <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${svc.map(x=>`<span class="pill b">${esc(x)}</span>`).join('')}${d.price?`<span class="pill ok">${esc(d.price)}</span>`:''}</div>${d.desc?`<div class="mut" style="font-size:12px;margin-top:4px">${esc(d.desc)}</div>`:''}</div>
+   ${l.mine?'<span class="pill v">Você</span>':`<button class="btn p sm" data-sbk="${l.id}">Contratar</button>`}</div>
+   ${SIT.booking===l.id?`<div class="inline-form"><div class="row2" style="gap:8px"><input type="date" id="sbD1" value="${ahead(3)}"><input type="date" id="sbD2" value="${ahead(5)}"></div><input id="sbN" placeholder="O que precisa? (visitas, passeios, remédio…)">${l.example?'<div class="mut" style="font-size:12px">Petsitter de exemplo: contratação simulada.</div>':''}<div class="row"><button class="btn p sm" id="sbOk">Enviar pedido</button><button class="btn g sm" id="sbX">Cancelar</button></div></div>`:''}</div>`}).join('')||'<div class="empty">Nenhum petsitter encontrado. Tente outro bairro ou divulgue o APPET para quem cuida de pets perto de você.</div>'}</div>
+  <p class="mut" style="font-size:11px;margin-top:8px">🔒 A localização de cada petsitter é guardada com cerca de 1 km de precisão e nunca é mostrada; só a distância aproximada.</p>`};
+B.sitters=b=>{
+  if(SIT.list===null&&!SIT.loading&&SERVER){SIT.list=undefined;findSitters()}
+  $('#sitLoc',b).onclick=locateMe;
+  $('#sitF',b).onsubmit=e=>{e.preventDefault();SIT.q=$('#sitQ',b).value.trim();findSitters()};
+  $$('[data-sbk]',b).forEach(x=>x.onclick=()=>{if(!x.dataset.sbk.startsWith('exs')&&needLogin(()=>rerender('sitters')))return;SIT.booking=x.dataset.sbk;rerender('sitters')});
+  const sx=$('#sbX',b);if(sx)sx.onclick=()=>{SIT.booking=null;rerender('sitters')};
+  const so=$('#sbOk',b);if(so)so.onclick=async()=>{const l=[...(SIT.list||[]),...REAL.sitter,...SITTER_EX].find(z=>z.id===SIT.booking);const when=fmtD($('#sbD1',b).value)+' → '+fmtD($('#sbD2',b).value);
+    if(await contract({kind:'sitter',title:'Petsitter para '+(S.pet.name||'meu pet'),with:l.data.name,when,emoji:'🧑‍🍼',note:$('#sbN',b).value.trim(),listingId:l.example?undefined:l.id,example:!!l.example})){SIT.booking=null;rerender('sitters');notify('Pedido enviado 🧑‍🍼',`${l.data.name} recebeu o pedido. Está nos seus serviços.`,'sitters',5000)}};
+  $('#sitMe',b).onclick=async()=>{const mine=REAL.sitter.find(l=>l.mine);if(mine){await removeListing('sitter',mine.id);SIT.list=null;rerender('sitters');return}
+    const go=(extra={})=>openListingForm({type:'sitter',title:'Quero ser petsitter',intro:'Tutores perto de você vão te encontrar. Sua localização fica aproximada (~1 km) e nunca aparece, só a distância.',fields:SITTER_FIELDS,initial:{name:S.tutor||'',radius:'5'},extra,onDone:()=>{SIT.list=null;rerender('sitters');addXP(10,'Você agora aparece como petsitter!')}});
+    if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>go({lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)}),()=>go(),{timeout:8000});else go()};
 };
 
 /* ---- SAÚDE ---- */
