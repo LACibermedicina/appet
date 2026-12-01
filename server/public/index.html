@@ -734,6 +734,54 @@ body.haswin .wg.w-live{background:linear-gradient(110deg,#ff4d6d,#ff9f43)}
 .rot{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:6px 0 8px}
 .rot div{background:#f6f3ff;border-radius:10px;padding:6px 8px;font-size:12px}.rot div b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rot small{color:var(--ink3)}
 .rot div.now{background:linear-gradient(120deg,#8b5cf6,#ff6fa8);color:#fff}.rot div.now small{color:#fff}
+
+/* ---- dock sem fundo, painel de grupo móvel, formulário fluido e animações ---- */
+.dock{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+.dock .ai{box-shadow:0 8px 20px rgba(50,30,120,.22)}
+.dsep{background:rgba(80,60,140,.25)}
+.fhead{cursor:grab;user-select:none;margin:-6px -6px 0;padding:6px;border-radius:12px}.fhead:hover{background:rgba(139,92,246,.07)}
+.fhead .grip{color:var(--ink3);font-size:12px;letter-spacing:-2px;margin-right:4px}
+#folder .fbox.fdrag{cursor:grabbing;box-shadow:0 30px 70px rgba(40,20,90,.35);transform:scale(1.015);transition:none}
+#folder .fapp{animation:fpop .35s cubic-bezier(.2,1.4,.4,1) both}
+#folder .fapp:nth-child(2){animation-delay:.04s}#folder .fapp:nth-child(3){animation-delay:.08s}#folder .fapp:nth-child(4){animation-delay:.12s}#folder .fapp:nth-child(5){animation-delay:.16s}#folder .fapp:nth-child(6){animation-delay:.2s}#folder .fapp:nth-child(7){animation-delay:.24s}
+@keyframes fpop{from{opacity:0;transform:translateY(10px) scale(.9)}}
+.flowwrap{animation:fadeIn .2s}.flowwrap.out{opacity:0;transition:opacity .25s}
+.modal.flow{width:min(520px,100%);padding:18px 20px 16px;overflow:hidden;position:relative}
+.fltop{display:flex;align-items:center;gap:10px;margin-bottom:14px}.flem{font-size:28px;animation:flbob 2.4s ease-in-out infinite}
+@keyframes flbob{50%{transform:translateY(-3px) rotate(-6deg)}}
+.flbar{height:6px;border-radius:9px;background:#efe9ff;margin-top:6px;overflow:hidden}.flbar i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ff6fa8);border-radius:9px;transition:width .4s cubic-bezier(.3,1.2,.4,1)}
+.flbody{min-height:190px}.flbody.in-r{animation:flin .32s cubic-bezier(.2,1,.3,1)}.flbody.in-l{animation:flinl .32s cubic-bezier(.2,1,.3,1)}
+@keyframes flin{from{opacity:0;transform:translateX(40px)}}@keyframes flinl{from{opacity:0;transform:translateX(-40px)}}
+.flbody.shake{animation:flshake .4s}@keyframes flshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.flstep{font-size:11px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.05em}
+.flq{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:4px 0 6px;line-height:1.2}
+.flin{margin-top:12px;display:grid;gap:10px}
+.flinput{width:100%;box-sizing:border-box;border:2px solid #ece6ff;border-radius:14px;padding:12px 14px;font-size:17px;background:#fcfbff;transition:border-color .2s,box-shadow .2s;font-family:inherit}
+.flinput:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(139,92,246,.15)}.flinput.sm{font-size:14px;padding:9px 12px}
+.flchips{display:flex;flex-wrap:wrap;gap:8px}.flchips.sm{gap:6px}
+.flchip{padding:10px 14px;border-radius:14px;background:#f4f0ff;font-weight:600;font-size:15px;transition:transform .15s,background .2s,color .2s;animation:fpop .3s both}
+.flchip.sm{padding:6px 10px;font-size:12.5px;border-radius:10px}
+.flchip:hover{transform:translateY(-2px);background:#ebe3ff}.flchip:active{transform:scale(.94)}
+.flchip.on{background:linear-gradient(120deg,#8b5cf6,#ff6fa8);color:#fff;transform:scale(1.04)}
+.flchip:nth-child(2){animation-delay:.03s}.flchip:nth-child(3){animation-delay:.06s}.flchip:nth-child(4){animation-delay:.09s}.flchip:nth-child(5){animation-delay:.12s}.flchip:nth-child(6){animation-delay:.15s}
+.flstepper{display:flex;align-items:center;gap:10px}.flstepper button{width:52px;height:52px;border-radius:16px;background:#f4f0ff;font-size:26px;font-weight:700;transition:transform .12s}.flstepper button:active{transform:scale(.88)}
+.flstepper input{text-align:center;font-size:26px;font-weight:800;max-width:140px}.flstepper span{font-weight:700;color:var(--ink2)}
+.flphoto{display:grid;place-items:center;height:180px;border:2px dashed #d9ccff;border-radius:18px;cursor:pointer;text-align:center;color:var(--ink2);overflow:hidden;background:#fcfbff}.flphoto img{width:100%;height:100%;object-fit:cover}.flphoto span{font-size:14px;line-height:1.6}.flphoto span:first-line{font-size:30px}
+.flnav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.btn.big{padding:12px 22px;font-size:15px}
+.btn.loading{opacity:.8;pointer-events:none}
+.flrev{display:grid;gap:6px;max-height:300px;overflow:auto}.flri{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:9px 12px;border-radius:12px;background:#faf8ff;transition:background .15s}.flri:hover{background:#f1ecff}
+.flri span{font-size:12px;color:var(--ink3);flex:none}.flri b{font-size:14px;text-align:right}.flri img{height:42px;border-radius:8px}
+.celebrate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.85);z-index:5;animation:fadeIn .2s}
+.celebrate .ck{width:84px;height:84px;border-radius:50%;background:linear-gradient(120deg,#2ed8a3,#3fa9ff);color:#fff;font-size:44px;display:grid;place-items:center;animation:ckpop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ckpop{from{transform:scale(0) rotate(-40deg)}}
+.celebrate i{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:3px;background:var(--c);animation:conf .8s ease-out forwards;transform:rotate(var(--a)) translateY(0)}
+@keyframes conf{to{transform:rotate(var(--a)) translateY(-140px) rotate(200deg);opacity:0}}
+.emptyhero{text-align:center;padding:28px 20px}.emptyhero .eh{font-size:52px;animation:flbob 2.4s ease-in-out infinite}.emptyhero b{display:block;font-size:18px;margin:6px 0}.emptyhero p{max-width:380px;margin:0 auto 14px}
+.win.fresh .wb>*{animation:wbin .45s cubic-bezier(.2,1,.3,1) both}.win.fresh .wb>*:nth-child(2){animation-delay:.05s}.win.fresh .wb>*:nth-child(3){animation-delay:.1s}.win.fresh .wb>*:nth-child(4){animation-delay:.15s}.win.fresh .wb>*:nth-child(5){animation-delay:.2s}
+@keyframes wbin{from{opacity:0;transform:translateY(14px)}}
+.btn{transition:transform .12s,box-shadow .2s,filter .2s}.btn:active{transform:scale(.95)}
+.card.click{transition:transform .18s,box-shadow .2s}.card.click:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(40,20,90,.12)}
+@keyframes fadeIn{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -1245,6 +1293,7 @@ function openApp(id,first){
   const el=document.createElement('div');el.className='win';el.dataset.id=id;
   el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   el.innerHTML=`<div class="tb"><div class="lights"><button class="c" title="Fechar"></button><button class="m" title="Minimizar"></button><button class="x" title="Ampliar"></button></div><div class="tt"><i>${APPS[id].e}</i>${APPS[id].n}</div></div><div class="wb"></div><div class="rs"></div>`;
+  el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),900);
   $('#wins').appendChild(el);wins[id]=el;focus(el);
   el.addEventListener('pointerdown',()=>focus(el));
   $('.c',el).onclick=e=>{e.stopPropagation();closeApp(id)};
@@ -1400,6 +1449,76 @@ function stopAppStuff(id){if(id==='lives'&&LIVES.cur)endLive(true);if(id==='poet
    ========================================================= */
 const R={},B={};
 /* =========================================================
+   FORMULÁRIO FLUIDO: uma pergunta por vez, toques em vez de digitação,
+   Enter avança, campos opcionais podem ser pulados, revisão e comemoração no fim
+   ========================================================= */
+function flowForm({title,emoji='✨',intro='',steps,onDone,submitLabel='Concluir',note=''}){
+  const w=document.createElement('div');w.className='modalwrap flowwrap';document.body.appendChild(w);
+  const val={};steps.forEach(s=>{const v=s.initial;val[s.k]=s.multi?(Array.isArray(v)?[...v]:String(v||'').split(/[,;]\s*/).filter(Boolean)):(v??'')});
+  let i=0,dir=1,busy=false;
+  const visible=()=>steps.filter(s=>!s.when||s.when(val));
+  const shown=v=>Array.isArray(v)?v.join(', '):String(v||'');
+  const draw=()=>{
+    const vs=visible();const review=i>=vs.length;const s=vs[i];const pct=Math.round(i/vs.length*100);
+    w.innerHTML=`<div class="modal flow"><div class="fltop"><span class="flem">${emoji}</span><div style="flex:1;min-width:0"><b>${esc(title)}</b><div class="flbar"><i style="width:${review?100:pct}%"></i></div></div><button class="btn g sm" id="flX" title="Fechar">✕</button></div>
+     <div class="flbody ${dir>0?'in-r':'in-l'}">${review?`
+       <div class="flq">Tudo certo?</div><p class="m">${intro?esc(intro):'Confira antes de concluir. Toque num item para mudar.'}</p>
+       <div class="flrev">${vs.map((x,k)=>x.type==='photo'?(val[x.k]?`<button class="flri" data-go="${k}"><span>${x.label}</span><img src="${val[x.k]}"></button>`:'')
+         :`<button class="flri" data-go="${k}"><span>${x.label}</span><b>${esc(x.show?x.show(val[x.k]):(x.opts?.find(o=>o[0]===val[x.k])?.[1]||(shown(val[x.k])+(x.unit&&shown(val[x.k])?' '+x.unit:''))))||'<i class="mut">—</i>'}</b></button>`).join('')}</div>
+       ${note?`<p class="mut" style="font-size:12px;margin-top:10px">${note}</p>`:''}`
+      :`<div class="flstep">${i+1} de ${vs.length}${s.req?'':' · opcional'}</div><div class="flq">${s.q||s.label}</div>${s.hint?`<p class="m">${s.hint}</p>`:''}<div class="flin">${field(s)}</div>`}</div>
+     <div class="flnav">${i>0?'<button class="btn g" id="flB">← Voltar</button>':'<span></span>'}
+       ${review?`<button class="btn p big" id="flOk">${submitLabel}</button>`:`<span class="row" style="gap:6px">${!s.req&&!filled(s)?'<button class="btn s" id="flS">Pular</button>':''}<button class="btn p" id="flN" ${s.req&&!filled(s)?'disabled':''}>Continuar →</button></span>`}</div></div>`;
+    bind(review?null:s);
+  };
+  const filled=s=>s.multi?val[s.k].length>0:String(val[s.k]??'').trim()!=='';
+  const field=s=>{const v=val[s.k];
+    if(s.type==='chips'||s.opts){const opts=s.opts||[];return `<div class="flchips">${opts.map(([o,l])=>`<button class="flchip ${s.multi?(v.includes(o)?'on':''):(v===o?'on':'')}" data-o="${esc(o)}">${l}</button>`).join('')}</div>
+      ${s.custom?`<input class="flinput sm" id="flC" placeholder="${s.custom===true?'Outro…':s.custom}" value="${!s.multi&&v&&!opts.some(o=>o[0]===v)?esc(v):''}">`:''}`}
+    if(s.type==='textarea')return `<textarea class="flinput" id="flI" rows="4" placeholder="${s.ph||''}">${esc(v)}</textarea>${s.sugg?`<div class="flchips sm">${s.sugg.map(t=>`<button class="flchip sm" data-sg="${esc(t)}">＋ ${t}</button>`).join('')}</div>`:''}`;
+    if(s.type==='photo')return `<label class="flphoto" id="flPh">${v?`<img src="${v}">`:'<span>📷<br>Toque para escolher uma foto</span>'}<input type="file" accept="image/*" hidden></label>`;
+    if(s.type==='stepper'){const n=+v||0;return `<div class="flstepper"><button data-d="-${s.step||1}">−</button><input class="flinput" id="flI" type="number" value="${n}" step="${s.step||1}"><span>${s.unit||''}</span><button data-d="${s.step||1}">+</button></div>${s.presets?`<div class="flchips sm">${s.presets.map(p=>`<button class="flchip sm ${+v===p?'on':''}" data-p="${p}">${p} ${s.unit||''}</button>`).join('')}</div>`:''}`}
+    if(s.type==='when')return `<div class="flchips">${s.presets.map(([l,d])=>`<button class="flchip ${v===d?'on':''}" data-o="${d}">${l}</button>`).join('')}</div><input class="flinput sm" id="flI" type="date" value="${esc(v)}">`;
+    return `<input class="flinput" id="flI" type="${s.type||'text'}" placeholder="${s.ph||''}" value="${esc(v)}" autocomplete="off">${s.sugg?`<div class="flchips sm">${s.sugg.map(t=>`<button class="flchip sm" data-sg="${esc(t)}">${t}</button>`).join('')}</div>`:''}`;
+  };
+  const next=()=>{const vs=visible();if(i<vs.length){const s=vs[i];if(s.req&&!filled(s))return shake()}dir=1;i++;draw()};
+  const shake=()=>{const b=$('.flbody',w);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')};
+  const upd=s=>{const n=$('#flN',w);if(n)n.disabled=!!(s.req&&!filled(s));const sk=$('#flS',w);if(sk)sk.style.display=filled(s)?'none':''};
+  const bind=s=>{
+    $('#flX',w).onclick=()=>{w.classList.add('out');setTimeout(()=>w.remove(),250)};
+    const b=$('#flB',w);if(b)b.onclick=()=>{dir=-1;i--;draw()};
+    const n=$('#flN',w);if(n)n.onclick=next;const sk=$('#flS',w);if(sk)sk.onclick=()=>{dir=1;i++;draw()};
+    $$('[data-go]',w).forEach(x=>x.onclick=()=>{dir=-1;i=+x.dataset.go;draw()});
+    const ok=$('#flOk',w);if(ok)ok.onclick=async()=>{if(busy)return;busy=true;ok.classList.add('loading');ok.textContent='Salvando…';
+      try{const out={};visible().forEach(x=>out[x.k]=x.multi?val[x.k].join(', '):(typeof val[x.k]==='string'?val[x.k].trim():val[x.k]));
+        await onDone(out);celebrate(w);setTimeout(()=>{w.classList.add('out');setTimeout(()=>w.remove(),250)},900)}
+      catch(e){busy=false;ok.classList.remove('loading');ok.textContent=submitLabel;notify('Não foi possível salvar',e.message||String(e),'dashboard',4000)}};
+    if(!s)return;
+    $$('[data-o]',w).forEach(x=>x.onclick=()=>{const o=x.dataset.o;
+      if(s.multi){const a=val[s.k];const k=a.indexOf(o);k<0?a.push(o):a.splice(k,1);x.classList.toggle('on');upd(s)}
+      else{val[s.k]=o;$$('[data-o]',w).forEach(y=>y.classList.toggle('on',y===x));const inp=$('#flI',w);if(inp&&s.type==='when')inp.value=o;const c=$('#flC',w);if(c)c.value='';upd(s);setTimeout(next,260)}});
+    const c=$('#flC',w);if(c){c.oninput=()=>{if(s.multi)return;val[s.k]=c.value;$$('[data-o]',w).forEach(y=>y.classList.remove('on'));upd(s)};
+      c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(s.multi&&c.value.trim()){val[s.k].push(c.value.trim());c.value='';draw();$('#flC',w)?.focus()}else next()}}}
+    const inp=$('#flI',w);if(inp){inp.oninput=()=>{val[s.k]=inp.value;if(s.type==='when')$$('[data-o]',w).forEach(y=>y.classList.toggle('on',y.dataset.o===inp.value));upd(s)};
+      inp.onkeydown=e=>{if(e.key==='Enter'&&(s.type!=='textarea'||e.metaKey||e.ctrlKey)){e.preventDefault();next()}};
+      setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)inp.focus()},280)}
+    $$('[data-sg]',w).forEach(x=>x.onclick=()=>{const t=x.dataset.sg;if(s.type==='textarea'){val[s.k]=(val[s.k]?val[s.k].replace(/\s*$/,'')+(/[.!?]$/.test(val[s.k].trim())?' ':'. '):'')+t;inp.value=val[s.k];x.remove()}else{val[s.k]=t;inp.value=t}upd(s)});
+    $$('[data-d]',w).forEach(x=>x.onclick=()=>{const nv=Math.max(s.min??0,Math.round(((+val[s.k]||0)+ +x.dataset.d)*100)/100);val[s.k]=nv;inp.value=nv;$$('[data-p]',w).forEach(y=>y.classList.toggle('on',+y.dataset.p===nv));upd(s)});
+    $$('[data-p]',w).forEach(x=>x.onclick=()=>{val[s.k]=+x.dataset.p;inp.value=val[s.k];$$('[data-p]',w).forEach(y=>y.classList.toggle('on',y===x));upd(s);setTimeout(next,260)});
+    const ph=$('#flPh',w);if(ph){const fi=$('input',ph);fi.onchange=()=>{const f=fi.files[0];if(!f)return;ph.classList.add('loading');loadPhoto(f,d=>{val[s.k]=d||'';draw()})}}
+  };
+  w.addEventListener('keydown',e=>{if(e.key==='Escape')$('#flX',w)?.click()});
+  draw();return w;
+}
+function celebrate(host){const box=$('.modal',host)||host;const c=document.createElement('div');c.className='celebrate';
+  c.innerHTML='<div class="ck">✓</div>'+Array.from({length:18},(_,k)=>`<i style="--a:${k*20}deg;--c:${['#8b5cf6','#ff6fa8','#ffd93d','#2ed8a3','#3fa9ff'][k%5]}"></i>`).join('');box.appendChild(c)}
+
+/* campos antigos (label/select/req) → passos do formulário fluido */
+function toSteps(fields,initial={}){return fields.map(f=>({k:f.k,label:f.label.replace(/\s*\(.*\)$/,''),q:f.q||f.label,req:!!f.req,hint:f.hint,ph:f.ph,
+  type:f.type==='select'?'chips':f.type==='number'?'stepper':f.type,opts:f.opts,custom:f.custom,multi:f.multi,sugg:f.sugg,unit:f.unit,presets:f.presets,step:f.step,min:f.min,
+  initial:initial[f.k]??(f.multi?'':f.type==='select'?f.opts[0][0]:f.type==='number'?(+f.ph||1):'')}))}
+
+/* =========================================================
    GUIA PASSO A PASSO: mostra onde fica a solução dentro do APPET
    ========================================================= */
 const GUIDE={
@@ -1511,7 +1630,7 @@ function makeDraggable(w,key,{onDrop}={}){
         const stop=c=>{c.stopPropagation();c.preventDefault();w.removeEventListener('click',stop,true)};w.addEventListener('click',stop,true);setTimeout(()=>w.removeEventListener('click',stop,true),50);onDrop&&onDrop()}};
     addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 }
-function resetWidgets(){WPOS={};saveWPos();$$('#desk > .wfree[data-w]').forEach(x=>x.remove());renderDesk(new Set(S.active));notify('Quadros organizados','Voltaram para o lugar original.','dashboard',2500)}
+function resetWidgets(){WPOS={};closeFolder();saveWPos();$$('#desk > .wfree[data-w]').forEach(x=>x.remove());renderDesk(new Set(S.active));notify('Quadros organizados','Voltaram para o lugar original.','dashboard',2500)}
 setInterval(()=>{document.body.classList.toggle('haswin',Object.keys(wins).some(k=>wins[k]&&!wins[k].classList.contains('min'))||(typeof tvOpen==='function'&&tvOpen()))},300);
 
 /* =========================================================
@@ -1528,13 +1647,19 @@ const groupOf=id=>GROUPS.find(g=>g.apps.includes(id));
 const gIcon=g=>`<div class="ai gfold" style="background:${g.g}"><span class="ge">${g.e}</span><span class="gmini">${g.apps.slice(0,4).map(a=>`<i>${APPS[a].e}</i>`).join('')}</span></div>`;
 function openFolder(gid,anchor){
   closeFolder();const g=GROUPS.find(x=>x.id===gid);if(!g)return;
-  const f=document.createElement('div');f.id='folder';f.innerHTML=`<div class="fbox"><div class="between"><b style="font-size:16px">${g.e} ${g.n}</b><button class="btn g sm" id="fX">✕</button></div><p class="mut" style="margin:2px 0 12px">${g.d}</p>
+  const f=document.createElement('div');f.id='folder';f.innerHTML=`<div class="fbox"><div class="between fhead" title="Arraste para mover"><b style="font-size:16px"><span class="grip">⋮⋮</span> ${g.e} ${g.n}</b><button class="btn g sm" id="fX">✕</button></div><p class="mut" style="margin:2px 0 12px">${g.d}</p>
     <div class="fgrid">${g.apps.map(a=>`<button class="fapp" data-id="${a}">${icon(a)}<b>${APPS[a].n}</b><small>${APPS[a].d}</small></button>`).join('')}</div></div>`;
   document.body.appendChild(f);
   const box=$('.fbox',f);
   if(anchor){const r=anchor.getBoundingClientRect();const w=Math.min(420,innerWidth-20);box.style.width=w+'px';
     let x=r.left+r.width/2-w/2,y=r.bottom+8;if(y+330>innerHeight)y=Math.max(40,r.top-340);box.style.left=clamp(x,10,innerWidth-w-10)+'px';box.style.top=y+'px'}
   else box.classList.add('center');
+  const sp=WPOS.folder;if(sp){box.classList.remove('center');const bh=box.offsetHeight||300,bw=box.offsetWidth||420;box.style.left=clamp(sp.x,0,innerWidth-bw)+'px';box.style.top=clamp(sp.y,32,Math.max(32,innerHeight-bh-8))+'px'}
+  /* arrastar o painel pelo título; a posição fica salva */
+  const hd=$('.fhead',f);hd.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();const r=box.getBoundingClientRect();const ox=e.clientX-r.left,oy=e.clientY-r.top;
+    box.classList.remove('center');box.classList.add('fdrag');box.style.left=r.left+'px';box.style.top=r.top+'px';hd.setPointerCapture(e.pointerId);
+    hd.onpointermove=ev=>{box.style.left=clamp(ev.clientX-ox,0,innerWidth-r.width)+'px';box.style.top=clamp(ev.clientY-oy,30,Math.max(30,innerHeight-r.height-8))+'px'};
+    hd.onpointerup=()=>{hd.onpointermove=hd.onpointerup=null;box.classList.remove('fdrag');WPOS.folder={x:parseFloat(box.style.left),y:parseFloat(box.style.top)};saveWPos()}};
   $$('.fapp',f).forEach(b=>b.onclick=()=>{closeFolder();openApp(b.dataset.id)});
   $('#fX',f).onclick=closeFolder;f.onclick=e=>{if(e.target===f)closeFolder()};
 }
@@ -2372,7 +2497,7 @@ const EVS=[
  {id:'e4',n:'Agility para iniciantes',e:'🏃',d:ahead(12),h:'16:00',w:'Centro Canino Aurora',p:'R$ 40',c:'#3fa9ff',k:'Esporte'},
  {id:'e5',n:'Noite de Poetia: sons para dormir',e:'🌙',d:ahead(15),h:'21:00',w:'Live no APPET',p:'Grátis',c:'#8b5cf6',k:'Bem-estar'},
 ];
-const EV_FIELDS=[{k:'name',label:'Nome do evento',req:1},{k:'kind',label:'Tipo',type:'select',opts:[['Encontro','Encontro'],['Comunidade','Comunidade / adoção'],['Educação','Educação'],['Esporte','Esporte'],['Bem-estar','Bem-estar']]},{k:'date',label:'Data',type:'date',req:1},{k:'time',label:'Horário',type:'time'},{k:'place',label:'Local',ph:'Endereço ou “Online”'},{k:'price',label:'Preço',ph:'Grátis'},{k:'desc',label:'Descrição',type:'textarea'}];
+const EV_FIELDS=[{k:'name',label:'Nome do evento',req:1},{k:'kind',label:'Tipo',type:'select',opts:[['Encontro','Encontro'],['Comunidade','Comunidade / adoção'],['Educação','Educação'],['Esporte','Esporte'],['Bem-estar','Bem-estar']]},{k:'date',label:'Data',q:'Quando vai ser?',type:'when',req:1,presets:[['Este sábado',(()=>{const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return d.toISOString().slice(0,10)})()],['Daqui 2 semanas',ahead(14)],['Daqui 1 mês',ahead(30)]]},{k:'time',label:'Horário',q:'Que horas?',type:'select',custom:'Outro horário (ex.: 15:30)',opts:[['09:00','🌅 9h'],['10:00','10h'],['16:00','🌇 16h'],['19:00','🌙 19h']]},{k:'place',label:'Local',q:'Onde vai ser?',ph:'Endereço, parque ou “Online”',req:1,sugg:['Online','Parque do bairro']},{k:'price',label:'Preço',q:'Vai cobrar entrada?',type:'select',custom:'Valor (ex.: R$ 20)',opts:[['Grátis','🎁 Grátis']]},{k:'desc',label:'Descrição',type:'textarea'}];
 const EVC={Encontro:'#2ed8a3',Comunidade:'#ffd93d',Educação:'#ff6b6b',Esporte:'#3fa9ff','Bem-estar':'#8b5cf6'};
 function evList(){
   const real=REAL.event.filter(l=>!l.data.date||daysTo(l.data.date)>=0).map(l=>({real:true,id:l.id,n:l.data.name,e:'📍',d:l.data.date,h:l.data.time||'',w:l.data.place||'',p:l.data.price||'Grátis',c:EVC[l.data.kind]||'#8b5cf6',k:l.data.kind||'Encontro',mine:l.mine,by:l.owner?.name}));
@@ -2465,22 +2590,15 @@ async function contract(svc){
   saveProfile();refreshAll();return true;
 }
 /* formulário genérico de cadastro (profissional, anfitrião, evento…) */
+const TYPE_EMO={pro:'🩺',host:'🏡',event:'🎉',adopt:'🏡',angel:'👼',sitter:'📍',item:'📦',match:'💞'};
 function openListingForm({type,title,intro,fields,onDone,initial={},extra={},withPhoto=false}){
   if(needLogin(()=>openListingForm({type,title,intro,fields,onDone,initial,extra,withPhoto})))return;
-  const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
-  w.innerHTML=`<div class="modal" style="width:min(520px,100%)"><div class="between"><h2>${title}</h2><button class="btn g sm" id="lfX">✕</button></div><p class="m">${intro||''}</p>
-    <form id="lfF">${fields.map(f=>`<div class="f"><label>${f.label}</label>${f.type==='select'?`<select data-k="${f.k}">${f.opts.map(([v,l])=>`<option value="${v}" ${initial[f.k]===v?'selected':''}>${l}</option>`).join('')}</select>`
-      :f.type==='textarea'?`<textarea data-k="${f.k}" rows="3" placeholder="${f.ph||''}">${esc(initial[f.k]||'')}</textarea>`
-      :`<input data-k="${f.k}" type="${f.type||'text'}" placeholder="${f.ph||''}" value="${esc(initial[f.k]||'')}" ${f.req?'required':''}>`}</div>`).join('')}
-    ${withPhoto?'<div class="f"><label>Foto</label><input type="file" accept="image/*" id="lfPh"><img id="lfPv" style="display:none;max-height:120px;border-radius:12px;margin-top:6px"></div>':''}
-    <div class="mact"><span class="mut" style="font-size:12px">Seu e-mail não aparece para ninguém.</span><button class="btn p">Publicar</button></div></form></div>`;
-  $('#lfX',w).onclick=()=>w.remove();
-  let photo='';const ph=$('#lfPh',w);if(ph)ph.onchange=async()=>{const f=ph.files[0];if(!f)return;photo=await new Promise(r=>loadPhoto(f,r))||'';const pv=$('#lfPv',w);pv.src=photo;pv.style.display='block'};
-  $('#lfF',w).onsubmit=async e=>{e.preventDefault();const data={...extra};$$('[data-k]',w).forEach(i=>data[i.dataset.k]=i.value.trim());
-    const btn=$('button.p',w);btn.disabled=true;btn.textContent='Publicando…';
-    try{let l;if(SERVER){l=(await api('/me/listings',{method:'POST',body:{type,data,image:photo||undefined}})).listing}else l={id:'loc'+Date.now(),type,data,photo,mine:true,owner:{name:S.tutor||'Você'}};
-      REAL[type]=[l,...REAL[type].filter(x=>x.id!==l.id)];w.remove();onDone&&onDone(l);notify('Publicado ✓','Agora outros tutores já encontram o seu cadastro.','servicos',3500)}
-    catch(err){btn.disabled=false;btn.textContent='Publicar';notify('Não foi possível publicar',err.message,'servicos',4000)}};
+  const ini={...initial};fields.forEach(f=>{if(f.k==='name'&&!ini.name)ini.name=S.tutor||ME?.name||''});
+  const steps=toSteps(fields,ini);if(withPhoto)steps.splice(1,0,{k:'__photo',label:'Foto',q:'Tem uma foto?',hint:'Anúncios com foto recebem muito mais atenção.',type:'photo',initial:''});
+  flowForm({title,emoji:TYPE_EMO[type]||'✨',intro,steps,submitLabel:'Publicar',note:'🔒 Seu e-mail não aparece para ninguém.',onDone:async out=>{
+    const photo=out.__photo||'';delete out.__photo;const data={...extra,...out};
+    let l;if(SERVER){l=(await api('/me/listings',{method:'POST',body:{type,data,image:photo||undefined}})).listing}else l={id:'loc'+Date.now(),type,data,photo,mine:true,owner:{name:S.tutor||'Você'}};
+    REAL[type]=[l,...REAL[type].filter(x=>x.id!==l.id)];setTimeout(()=>{onDone&&onDone(l)},700)}});
 }
 async function removeListing(type,id){try{if(SERVER)await api('/me/listings/'+id,{method:'DELETE'});REAL[type]=REAL[type].filter(l=>l.id!==id)}catch(e){notify('Erro',e.message,'servicos',3000)}}
 
@@ -2603,7 +2721,7 @@ async function answerReceived(id,status,app){
    ========================================================= */
 const ANGEL_EX=[{id:'exg1',example:true,data:{petName:'Bento',petEmoji:'🦮',desc:'Tutor viaja a trabalho metade do mês. Bento alterna entre 3 casas do bairro.',cycleDays:7,start:ago(10),area:'Vila Mariana',maxGuardians:3,rules:'Ração própria vai junto. Passeio 2x ao dia.'},owner:{name:'Léo (exemplo)'},guardians:[{name:'Marina (exemplo)'}]}];
 const ANGEL_FIELDS=[{k:'petName',label:'Nome do pet',req:1},{k:'desc',label:'Por que a guarda compartilhada?',type:'textarea',ph:'Ex.: viajo muito; quero que ele tenha companhia; idosa que precisa de ajuda…'},
- {k:'cycleDays',label:'Duração de cada ciclo (dias)',type:'number',ph:'7'},{k:'start',label:'Início do rodízio',type:'date'},{k:'maxGuardians',label:'Quantas casas no total (com você)',type:'number',ph:'3'},
+ {k:'cycleDays',label:'Ciclo',q:'Quantos dias o pet fica em cada casa?',type:'number',unit:'dias',presets:[3,7,14,30],ph:'7',min:1},{k:'start',label:'Início',q:'Quando começa o rodízio?',type:'when',presets:[['Amanhã',ahead(1)],['Em 1 semana',ahead(7)],['Dia 1º',(()=>{const d=new Date();d.setMonth(d.getMonth()+1,1);return d.toISOString().slice(0,10)})()]]},{k:'maxGuardians',label:'Casas',q:'Quantas casas no total, contando a sua?',type:'number',unit:'casas',presets:[2,3,4],ph:'3',min:2},
  {k:'area',label:'Bairro / cidade',req:1},{k:'rules',label:'Combinados',type:'textarea',ph:'Alimentação, passeios, remédios, veterinário de confiança…'}];
 let anjoOpen=null;
 const angelList=()=>{const r=REAL.angel.map(l=>({...l,real:true}));return r.length?r:ANGEL_EX};
@@ -2646,7 +2764,7 @@ B.anjo=b=>{
    ========================================================= */
 const SITTER_EX=[{id:'exs1',example:true,data:{name:'Júlia (exemplo)',desc:'Visitas, alimentação e passeios. Experiência com idosos e filhotes.',services:'visita,passeio,pernoite',price:'R$ 45/visita',area:'Pinheiros'},distKm:1.2},
  {id:'exs2',example:true,data:{name:'Rafael (exemplo)',desc:'Estudante de veterinária, aplica medicação.',services:'visita,medicação',price:'R$ 60/visita',area:'Moema'},distKm:3.8}];
-const SITTER_FIELDS=[{k:'name',label:'Nome que aparece',req:1},{k:'desc',label:'Sobre você',type:'textarea',ph:'Experiência, quais pets aceita, disponibilidade…'},{k:'services',label:'Serviços',ph:'visita, passeio, pernoite, medicação'},{k:'price',label:'Preço',ph:'R$ 50/visita'},{k:'area',label:'Bairro / cidade',req:1},{k:'radius',label:'Atendo até (km)',type:'number',ph:'5'}];
+const SITTER_FIELDS=[{k:'name',label:'Nome que aparece',req:1},{k:'desc',label:'Sobre você',q:'Conte um pouco sobre você',type:'textarea',ph:'Experiência, quais pets aceita, disponibilidade…',sugg:['Tenho experiência com filhotes','Aceito pets idosos','Disponível nos fins de semana','Tenho quintal']},{k:'services',label:'Serviços',q:'O que você faz?',type:'select',multi:true,custom:'Outro serviço + Enter',opts:[['visita','🏠 Visita'],['passeio','🦮 Passeio'],['pernoite','🌙 Pernoite'],['medicação','💊 Medicação'],['banho','🛁 Banho'],['gatos','🐱 Cuido de gatos']],req:1},{k:'price',label:'Preço',q:'Quanto você cobra?',type:'select',custom:'Outro valor',opts:[['R$ 40/visita','R$ 40/visita'],['R$ 60/visita','R$ 60/visita'],['R$ 120/pernoite','R$ 120/pernoite'],['A combinar','A combinar']]},{k:'area',label:'Bairro / cidade',q:'Em que bairro você está?',req:1},{k:'radius',label:'Atendo até',q:'Até que distância você atende?',type:'number',unit:'km',presets:[2,5,10,20],ph:'5'}];
 let SIT={pos:null,q:'',list:null,loading:false,err:'',booking:null};
 async function findSitters(){SIT.loading=true;rerender('sitters');
   if(!SERVER){SIT.list=[];SIT.loading=false;rerender('sitters');return}
@@ -2687,8 +2805,7 @@ R.saude=()=>{
   const pts=W.map((w,i)=>`${20+i*(260/Math.max(1,W.length-1))},${90-((w-mn)/(mx-mn||1))*60}`).join(' ');
   return `<div class="h" style="margin-bottom:12px">Saúde do ${pn}</div>
   <div class="card list">${S.vac.map((v,i)=>{const d=daysTo(v.next);return `<div class="li"><div class="emo" style="background:${d<0?'#ffe1e1':d<30?'#fff1d6':'#dcfbef'}">💉</div><div class="grow"><b>${esc(v.n)}</b><div class="mut">${v.d?'Aplicada '+fmtD(v.d)+' · ':''}próxima ${fmtD(v.next)}</div></div><span class="pill ${d<0?'bad':d<30?'warn':'ok'}">${d<0?'Atrasada '+(-d)+'d':d<30?'Vence em '+d+'d':'Em dia'}</span><button class="btn s sm" data-apply="${i}">Aplicada hoje</button><button class="btn g sm" data-delv="${i}">✕</button></div>`}).join('')||'<div class="mut" style="padding:8px 2px">Nenhuma vacina cadastrada.</div>'}
-   <form id="vacF" class="inline-form" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><input id="vN" list="vacL" placeholder="Vacina ou remédio (ex.: V10, Antirrábica, Vermífugo)" required><datalist id="vacL"><option>V10 (polivalente)</option><option>Antirrábica</option><option>Gripe canina</option><option>Vermífugo</option><option>Antipulgas</option></datalist>
-    <label class="mut" style="font-size:11px">Aplicada em<input id="vD" type="date"></label><label class="mut" style="font-size:11px">Próxima dose<input id="vX" type="date" required></label><button class="btn p sm">＋ Adicionar</button></form></div>
+   <button class="btn p sm" id="vacAdd" style="margin-top:10px">＋ Adicionar vacina ou remédio</button></div>
   <div class="grid" style="margin-top:12px">
    <div class="card"><h4>⚖️ Peso</h4>${W.length>1?`<svg viewBox="0 0 300 100" width="100%" height="110"><polyline points="${pts}" fill="none" stroke="#8b5cf6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}${W.length?`<b>${W.at(-1)} kg</b>`:'<div class="mut">Sem registros.</div>'}
      <form id="pesoF" class="row" style="margin-top:10px"><input id="pKg" type="number" step="0.1" min="0.2" max="120" placeholder="kg" style="width:90px;border:1px solid var(--line);border-radius:10px;padding:7px 9px"><button class="btn s sm">Registrar peso</button></form></div>
@@ -2699,7 +2816,11 @@ R.saude=()=>{
 B.saude=b=>{
   $$('[data-apply]',b).forEach(x=>x.onclick=()=>{const v=S.vac[+x.dataset.apply];v.d=ago(0);v.next=ahead(/verm|pulga/i.test(v.n)?90:365);saveProfile();refreshAll();addXP(5,`${v.n} registrada.`)});
   $$('[data-delv]',b).forEach(x=>x.onclick=()=>{S.vac.splice(+x.dataset.delv,1);saveProfile();refreshAll()});
-  $('#vacF',b).onsubmit=e=>{e.preventDefault();S.vac.push({n:$('#vN',b).value.trim(),d:$('#vD',b).value||'',next:$('#vX',b).value});saveProfile();refreshAll();addXP(5,'Vacina cadastrada 💉')};
+  $('#vacAdd',b).onclick=()=>flowForm({title:'Nova vacina',emoji:'💉',submitLabel:'Salvar',steps:[
+    {k:'n',q:'Qual vacina ou remédio?',type:'chips',req:1,custom:'Outra (digite)',opts:[['V10 (polivalente)','💉 V10'],['Antirrábica','🦠 Antirrábica'],['Gripe canina','🤧 Gripe'],['Vermífugo','🪱 Vermífugo'],['Antipulgas','🐜 Antipulgas'],['V4/V5 (gatos)','🐱 V4/V5']],initial:''},
+    {k:'d',label:'Aplicada',q:'Quando foi aplicada?',type:'when',presets:[['Hoje',ago(0)],['Semana passada',ago(7)],['Mês passado',ago(30)]],initial:ago(0)},
+    {k:'next',label:'Próxima dose',q:'Quando é a próxima dose?',type:'when',req:1,presets:[['Em 1 mês',ahead(30)],['Em 3 meses',ahead(90)],['Em 6 meses',ahead(182)],['Em 1 ano',ahead(365)]],initial:''},
+  ],onDone:o=>{S.vac.push({n:o.n,d:o.d||'',next:o.next});saveProfile();setTimeout(()=>{refreshAll();addXP(5,'Vacina cadastrada 💉')},600)}});
   $('#pesoF',b).onsubmit=e=>{e.preventDefault();const kg=+$('#pKg',b).value;if(!(kg>0))return;S.weight.push({kg,d:ago(0)});saveProfile();refreshAll()};
   $('#bathNow',b).onclick=()=>{S.bath=ago(0);saveProfile();refreshAll()};$('#groomNow',b).onclick=()=>{S.groom=ago(0);saveProfile();refreshAll()};
   $('#goChip',b).onclick=()=>openApp('perfil');
@@ -2707,11 +2828,16 @@ B.saude=b=>{
 };
 
 /* ---- ROTINA ---- */
+function foodFlow(){const pn=S.pet.name||'seu pet';flowForm({title:'Rotina de comida',emoji:'🥣',submitLabel:'Salvar rotina',steps:[
+  {k:'stock',label:'Em casa',q:'Quanta ração tem em casa?',type:'stepper',unit:'kg',step:.5,presets:[1,3,7.5,10,15],initial:S.food.stock||3},
+  {k:'daily',label:'Por dia',q:`Quanto ${pn} come por dia?`,hint:'Veja na embalagem, pelo peso do pet.',type:'stepper',unit:'g',step:10,min:10,presets:[80,150,250,400],initial:S.food.daily||150},
+  {k:'times',label:'Horários',q:'Em que horários?',type:'chips',multi:true,req:1,custom:'Outro horário (ex.: 15:30) + Enter',opts:[['07:00','🌅 07:00'],['12:00','☀️ 12:00'],['18:00','🌇 18:00'],['20:00','🌙 20:00']],initial:S.food.times.length?S.food.times:['07:00','19:00'].filter(()=>false)},
+  {k:'brand',label:'Ração',q:'Qual ração? (se quiser)',ph:'Marca / linha',initial:S.food.brand},
+ ],onDone:o=>{const times=String(o.times).split(/[,;\s]+/).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).sort();
+   S.food={brand:o.brand||'',stock:+o.stock||0,daily:+o.daily||150,times,fed:times.map(()=>false)};saveProfile();setTimeout(()=>{refreshAll();addXP(5,'Rotina configurada 🥣')},600)}})}
 R.rotina=()=>{const fd=foodDays();const pn=esc(S.pet.name||'seu pet');
-  if(fd===null)return `<div class="h" style="margin-bottom:6px">Rotina do ${pn}</div><p class="mut" style="margin-bottom:12px">Conte como é a alimentação para o APPET avisar quando a ração estiver acabando e lembrar dos horários.</p>
-   <form id="foodF" class="card" style="display:grid;gap:10px;max-width:520px"><div class="f"><label>Ração</label><input id="fB" placeholder="Marca / linha (opcional)"></div>
-    <div class="row2"><div class="f"><label>Estoque em casa (kg)</label><input id="fS" type="number" step="0.1" min="0" value="3"></div><div class="f"><label>Porção por dia (g)</label><input id="fD" type="number" min="20" max="2000" value="200"></div></div>
-    <div class="f"><label>Horários</label><input id="fT" value="07:30, 19:00"></div><button class="btn p">Salvar rotina</button></form>`;
+  if(fd===null)return `<div class="h" style="margin-bottom:6px">Rotina do ${pn}</div>
+   <div class="card emptyhero"><div class="eh">🥣</div><b>Vamos montar a rotina de comida?</b><p class="mut">3 toques: quanto tem em casa, quanto ele come e em que horários. Depois o APPET avisa quando a ração estiver acabando.</p><button class="btn p" id="foodGo">Começar</button></div>`;
   return `<div class="h" style="margin-bottom:12px">Rotina do ${pn}</div>
   ${fd<7?`<div class="flash" style="background:linear-gradient(110deg,#ff9f43,#ffd93d);color:#4a2a00"><div><b>Ração acaba em ${fd} dias</b><div style="font-size:13px">Quer repor agora?</div></div><button class="btn sm" style="background:#fff" id="refill">Repor ração 🛒</button></div>`:''}
   <div class="grid">
@@ -2722,10 +2848,9 @@ R.rotina=()=>{const fd=foodDays();const pn=esc(S.pet.name||'seu pet');
      <div class="li" style="padding:7px 0"><span>🎯</span><b class="grow" style="font-size:13px">Treino: ${S.week[(now().getDay()+6)%7]}/${S.time} min hoje</b></div></div>
   </div>`};
 B.rotina=b=>{
-  const ff=$('#foodF',b);if(ff){ff.onsubmit=e=>{e.preventDefault();const times=$('#fT',b).value.split(/[,;\s]+/).filter(x=>/^\d{1,2}:\d{2}$/.test(x));
-    S.food={brand:$('#fB',b).value.trim(),stock:+$('#fS',b).value||0,daily:+$('#fD',b).value||200,times,fed:times.map(()=>false)};saveProfile();refreshAll();addXP(5,'Rotina configurada 🥣')};return}
+  const fg=$('#foodGo',b);if(fg){fg.onclick=foodFlow;return}
   const as=$('#addStock',b);if(as)as.onclick=()=>{S.food.stock+=10;saveProfile();refreshAll();notify('Estoque atualizado','+10 kg de ração.','rotina',2500)};
-  const rf=$('#resetFood',b);if(rf)rf.onclick=()=>{S.food.daily=0;rerender('rotina')};
+  const rf=$('#resetFood',b);if(rf)rf.onclick=foodFlow;
   $$('[data-fed]',b).forEach(x=>x.onclick=()=>{const i=+x.dataset.fed;S.food.fed[i]=!S.food.fed[i];S.food.stock=Math.max(0,S.food.stock+(S.food.fed[i]?-1:1)*S.food.daily/S.food.times.length/1000);refreshAll()});
   $$('[data-walk]',b).forEach(x=>x.onclick=()=>{const i=+x.dataset.walk;S.walks[i]=!S.walks[i];rerender('rotina');if(S.walks[i])addXP(5,'Passeio registrado 🦮')});
   $$('[data-g]',b).forEach(x=>x.onclick=()=>{S.food.daily=clamp(S.food.daily+ +x.dataset.g,60,900);refreshAll()});
