@@ -782,6 +782,30 @@ body.haswin .wg.w-live{background:linear-gradient(110deg,#ff4d6d,#ff9f43)}
 .btn{transition:transform .12s,box-shadow .2s,filter .2s}.btn:active{transform:scale(.95)}
 .card.click{transition:transform .18s,box-shadow .2s}.card.click:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(40,20,90,.12)}
 @keyframes fadeIn{from{opacity:0}}
+
+/* ---- fundo vivo: humor, dia e mensagem lúdica ---- */
+#ambient{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(560px,60vw);text-align:center;z-index:0;opacity:.78;transition:opacity .5s,transform .5s,filter .5s;color:var(--ink2)}
+#ambient:hover{opacity:1}
+body.haswin #ambient,body.hasover #ambient{opacity:0;pointer-events:none;transform:translate(-50%,-46%) scale(.97);filter:blur(4px)}
+#ambient.amflip{opacity:.2;transition:opacity .18s}
+.amb-fun,.amq,.amrep,.amdone{text-shadow:0 1px 12px rgba(255,255,255,.9)}
+.amb-fun{font-size:17px;font-weight:600;line-height:1.45;color:var(--ink);opacity:.8;margin-bottom:22px;font-style:italic;animation:amfloat 7s ease-in-out infinite}
+@keyframes amfloat{50%{transform:translateY(-4px)}}
+.amq{font-size:14px;font-weight:700;margin-bottom:10px;opacity:.85}
+.ame{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.ame button{font-size:28px;width:66px;padding:8px 0 4px;border-radius:16px;background:rgba(255,255,255,.25);transition:transform .18s cubic-bezier(.2,1.6,.4,1),background .2s;display:flex;flex-direction:column;align-items:center;gap:2px;animation:fpop .35s both}
+.ame button:nth-child(2){animation-delay:.05s}.ame button:nth-child(3){animation-delay:.1s}.ame button:nth-child(4){animation-delay:.15s}.ame button:nth-child(5){animation-delay:.2s}
+.ame button small{font-size:10.5px;font-weight:600;color:var(--ink3);opacity:0;transition:opacity .2s}
+.ame button:hover{transform:translateY(-4px) scale(1.12);background:rgba(255,255,255,.6)}.ame button:hover small{opacity:1}
+.amdone{display:flex;justify-content:center;gap:14px;align-items:center;font-size:14px;font-weight:700}.amdone span{font-size:14px}
+.amedit{font-size:12px;opacity:.5;padding:2px 6px;border-radius:8px}.amedit:hover{opacity:1;background:rgba(255,255,255,.5)}
+.amrep{font-size:13.5px;margin:8px auto 10px;max-width:440px;line-height:1.45}
+.amlink{font-weight:700;color:var(--violet);font-size:13px}.amlink:hover{text-decoration:underline}
+.amweek{display:flex;justify-content:center;gap:10px}.amweek span{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.15}.amweek i{font-size:10px;font-style:normal;color:var(--ink3);margin-top:2px}.amweek b{font-weight:400;opacity:.85}
+.amb-day{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:22px;font-size:12.5px}
+.amb-day>*{background:rgba(255,255,255,.28);border-radius:99px;padding:5px 11px;font-weight:600;color:var(--ink2);transition:background .2s,transform .15s}
+.amb-day button:hover{background:rgba(255,255,255,.7);transform:translateY(-2px)}
+@media(max-width:760px){#ambient{position:relative;left:auto;top:auto;transform:none;width:auto;margin:20px 12px 120px}body.haswin #ambient{transform:none}}
 </style>
 </head>
 <body>
@@ -821,6 +845,7 @@ body.haswin .wg.w-live{background:linear-gradient(110deg,#ff4d6d,#ff9f43)}
     <button class="st" id="mbPet">🐶 Thor</button>
     <span class="st" id="clock"></span>
   </div>
+  <div id="ambient"></div>
   <div class="deskhello" id="deskhello"></div>
   <div id="icons"></div>
   <div id="wins"></div>
@@ -860,7 +885,7 @@ const S={
   food:{brand:'',stock:0,daily:0,times:[],fed:[]},
   walks:[false,false],
   trails:{}, bookings:[], services:[], received:[], stays:{}, events:{}, votes:{}, circuits:{},
-  chat:[], purchases:[],
+  chat:[], purchases:[], moods:{}, lastDay:'',
   stories:[],
   photo:'', withTutor:false, bgPhoto:false, bgTouched:false, lost:false,
   chip:{has:false,num:'',date:'',where:'',rg:'',neutered:false}
@@ -1252,6 +1277,7 @@ function enterDesk(){
   },deskOn?50:500);
 }
 function renderDesk(before=new Set()){
+  renderAmbient();
   const dh=$('#deskhello');const oldReel=$('[data-w="reel"]');if(oldReel)oldReel.remove();
   $$('#desk > .wfree[data-w]').forEach(x=>x.remove());
   dh.innerHTML=deskWidgets();
@@ -1449,6 +1475,75 @@ function stopAppStuff(id){if(id==='lives'&&LIVES.cur)endLive(true);if(id==='poet
    ========================================================= */
 const R={},B={};
 /* =========================================================
+   FUNDO VIVO: humor do tutor e do pet, o dia de hoje e uma mensagem lúdica
+   (só aparece quando nada está aberto)
+   ========================================================= */
+const TMOOD=[['otimo','😄','Ótimo'],['bem','🙂','Bem'],['normal','😐','Normal'],['baixo','😔','Pra baixo'],['estresse','😫','Estressado']];
+const PMOOD=[['feliz','🐶','Feliz'],['calmo','😌','Calmo'],['cansado','😴','Cansado'],['ansioso','😟','Ansioso'],['doente','🤒','Doentinho']];
+const todayKey=()=>{const d=now();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* virada do dia: zera refeições e passeios, conta a sequência */
+function dayRoll(){const t=todayKey();if(S.lastDay===t)return;
+  if(S.lastDay){const y=new Date(now()-DAY);const yk=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    const did=(S.food.fed||[]).some(Boolean)||(S.walks||[]).some(Boolean)||!!(S.moods||{})[S.lastDay];
+    S.streak=S.lastDay===yk&&did?(S.streak||0)+1:did?1:0}
+  S.food.fed=(S.food.times||[]).map(()=>false);S.walks=[false,false];S.lastDay=t;saveProfile()}
+function moodReply(t,p){const pn=S.pet.name||'seu pet';
+  if(p==='doente')return{txt:`Fique de olho em ${pn}. Se piorar, a Consulta IA ajuda a decidir se precisa de veterinário.`,app:'consulta',btn:'Consulta IA'};
+  if(p==='ansioso')return{txt:`Sons calmos e uma rotina previsível acalmam ${pn}.`,app:'poetia',btn:'Sons calmos'};
+  if(t==='baixo'||t==='estresse')return{txt:`Dias assim acontecem. Uns minutos de carinho com ${pn} fazem bem aos dois. 💜`,app:'poetia',btn:'Respirar com sons'};
+  if(p==='cansado')return{txt:`Dia de descanso para ${pn}: água fresca e um cantinho tranquilo.`};
+  if(t==='otimo'&&p==='feliz')return{txt:`Que dia bom! Que tal registrar num story? 📸`,app:'reels',btn:'Postar'};
+  return{txt:`Obrigado por contar. Isso ajuda a acompanhar vocês dois ao longo da semana.`}}
+const FUN=[
+ p=>`Hoje é dia de ${p} ganhar um carinho a mais atrás da orelha.`,
+ p=>`Curiosidade: o olfato de um cão é até 100 mil vezes mais sensível que o nosso. ${p} sabe o que você comeu no almoço. 👃`,
+ p=>`Brincar 10 minutos cansa a cabeça mais que 30 de passeio. Esconda um petisco para ${p} achar!`,
+ p=>`Abanar o rabo para a direita costuma indicar alegria. Repare no rabo de ${p} hoje.`,
+ p=>`Desafio do dia: ensinar ${p} a olhar nos seus olhos quando ouvir o próprio nome.`,
+ p=>`Cães sonham! Se ${p} mexer as patinhas dormindo, provavelmente está correndo num sonho bom. 💤`,
+ p=>`Um passeio por um caminho novo é uma festa de cheiros para ${p}.`,
+ p=>`Bocejar nem sempre é sono: às vezes é o jeito de ${p} dizer que está um pouco tenso.`,
+ p=>`Elogie ${p} três vezes hoje por algo que ele já faz bem. Reforço positivo funciona!`,
+ p=>`Água fresquinha trocada duas vezes ao dia faz ${p} beber mais. 💧`,
+ p=>`Cheirar o chão no passeio é a "leitura do jornal" de ${p}. Deixe ler com calma.`,
+ p=>`Gatos e cães sentem o seu humor. Um respiro fundo agora vale para os dois. 🌿`];
+function funOfDay(){const d=now(),m=d.getMonth()+1,day=d.getDate(),wd=d.getDay(),p=S.pet.name||'seu pet';
+  const special={'1-1':'Feliz Ano Novo! 🎆 Fogos assustam: deixe um cantinho seguro para '+p+'.','3-14':'Hoje é Dia Nacional dos Animais 🐾 Celebre com '+p+'!','4-26':'Dia Internacional do Cão-Guia 🦮','8-26':'Dia Internacional do Cachorro! 🎉 '+p+' merece festa.','10-4':'Dia Mundial dos Animais (São Francisco de Assis) 🌍🐾','12-24':'Véspera de Natal 🎄 Cuidado com chocolate, uva e ossos de peru perto de '+p+'.','12-25':'Feliz Natal! 🎁 Que tal um brinquedo novo para '+p+'?','12-31':'Hoje tem fogos! 🎆 Prepare um cantinho silencioso e sons calmos para '+p+'.'}[m+'-'+day];
+  if(special)return special;
+  if(wd===1)return `Segunda-feira! ${p} já está pronto para começar a semana com um passeio. 🌞`;
+  if(wd===5)return `Sextou! 🎉 Que tal uma aventura nova com ${p} no fim de semana?`;
+  if(wd===0||wd===6)return `Fim de semana é dia de explorar: parque, praia ou só um cochilo junto com ${p}. 🌳`;
+  const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/DAY);return FUN[doy%FUN.length](p)}
+function ambientHTML(){
+  dayRoll();const t=todayKey();const md=(S.moods||{})[t]||{};const pn=S.pet.name||'seu pet';
+  const fedN=(S.food.fed||[]).filter(Boolean).length,fedT=(S.food.times||[]).length;const wkN=(S.walks||[]).filter(Boolean).length;
+  const tr=S.week[(now().getDay()+6)%7]||0;
+  const last7=Array.from({length:7},(_,k)=>{const d=new Date(now()-(6-k)*DAY);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const m=(S.moods||{})[key]||{};
+    return{d:'DSTQQSS'[d.getDay()],t:TMOOD.find(x=>x[0]===m.t)?.[1],p:PMOOD.find(x=>x[0]===m.p)?.[1]}});
+  const both=md.t&&md.p;const rp=both?moodReply(md.t,md.p):null;
+  return `<div class="amb-fun">${esc(funOfDay())}</div>
+   <div class="amb-mood">${!md.t?`<div class="amq">Como você está hoje${S.tutor?', '+esc(S.tutor):''}?</div><div class="ame">${TMOOD.map(([k,e,l])=>`<button data-tm="${k}" title="${l}">${e}<small>${l}</small></button>`).join('')}</div>`
+     :!md.p?`<div class="amq">E ${esc(pn)}, como está?</div><div class="ame">${PMOOD.map(([k,e,l])=>`<button data-pm="${k}" title="${l}">${e}<small>${l}</small></button>`).join('')}</div>`
+     :`<div class="amdone"><span>Você ${TMOOD.find(x=>x[0]===md.t)[1]}</span><span>${esc(pn)} ${PMOOD.find(x=>x[0]===md.p)[1]}</span><button class="amedit" data-medit title="Mudar">✎</button></div>
+       <div class="amrep">${esc(rp.txt)}${rp.app?` <button class="amlink" data-open="${rp.app}">${rp.btn} →</button>`:''}</div>
+       <div class="amweek">${last7.map(x=>`<span><b>${x.t||'·'}</b><b>${x.p||'·'}</b><i>${x.d}</i></span>`).join('')}</div>`}</div>
+   <div class="amb-day">${fedT?`<button data-afed title="Marcar a próxima refeição">🥣 ${fedN}/${fedT} refeições</button>`:`<button data-open="rotina">🥣 configurar refeições</button>`}
+     <button data-awalk title="Marcar passeio">🦮 ${wkN}/2 passeios</button><button data-open="adestra">🎯 ${tr}/${S.time} min de treino</button>${S.streak?`<span>🔥 ${S.streak} ${S.streak>1?'dias':'dia'}</span>`:''}</div>`;
+}
+function bindAmbient(el){
+  const setM=(k,v)=>{S.moods=S.moods||{};const t=todayKey();S.moods[t]={...(S.moods[t]||{}),[k]:v};
+    const ks=Object.keys(S.moods).sort();if(ks.length>60)ks.slice(0,ks.length-60).forEach(x=>delete S.moods[x]);
+    saveProfile();el.classList.add('amflip');setTimeout(()=>{renderAmbient();el.classList.remove('amflip')},180);if(k==='p'&&S._moodXP!==t){S._moodXP=t;addXP(2,'Obrigado por contar como vocês estão 💜');setTimeout(()=>renderDesk(new Set(S.active)),250)}};
+  $$('[data-tm]',el).forEach(b=>b.onclick=()=>setM('t',b.dataset.tm));
+  $$('[data-pm]',el).forEach(b=>b.onclick=()=>setM('p',b.dataset.pm));
+  const me=$('[data-medit]',el);if(me)me.onclick=()=>{delete S.moods[todayKey()];saveProfile();renderAmbient()};
+  const af=$('[data-afed]',el);if(af)af.onclick=()=>{const i=S.food.fed.findIndex(x=>!x);if(i<0){notify('Refeições','Todas as refeições de hoje já foram marcadas. 🥣','rotina',2500);return}S.food.fed[i]=true;S.food.stock=Math.max(0,S.food.stock-S.food.daily/S.food.times.length/1000);saveProfile();refreshAll();notify('Refeição marcada 🥣',`${S.food.times[i]} servida.`,'rotina',2000)};
+  const aw=$('[data-awalk]',el);if(aw)aw.onclick=()=>{const i=S.walks.findIndex(x=>!x);if(i<0)return;S.walks[i]=true;saveProfile();addXP(5,'Passeio registrado 🦮');refreshAll()};
+  $$('[data-open]',el).forEach(b=>b.onclick=()=>openApp(b.dataset.open));
+}
+function renderAmbient(){const el=$('#ambient');if(!el)return;el.innerHTML=ambientHTML();bindAmbient(el)}
+
+/* =========================================================
    FORMULÁRIO FLUIDO: uma pergunta por vez, toques em vez de digitação,
    Enter avança, campos opcionais podem ser pulados, revisão e comemoração no fim
    ========================================================= */
@@ -1632,6 +1727,7 @@ function makeDraggable(w,key,{onDrop}={}){
 }
 function resetWidgets(){WPOS={};closeFolder();saveWPos();$$('#desk > .wfree[data-w]').forEach(x=>x.remove());renderDesk(new Set(S.active));notify('Quadros organizados','Voltaram para o lugar original.','dashboard',2500)}
 setInterval(()=>{document.body.classList.toggle('haswin',Object.keys(wins).some(k=>wins[k]&&!wins[k].classList.contains('min'))||(typeof tvOpen==='function'&&tvOpen()))},300);
+setInterval(()=>{document.body.classList.toggle('hasover',!!($('#folder')||$('#tour')||$('.modalwrap')));if(deskOn&&S.lastDay&&S.lastDay!==todayKey())renderDesk(new Set(S.active))},400);
 
 /* =========================================================
    GRUPOS: 5 portas de entrada em vez de 20 ícones
@@ -3395,7 +3491,7 @@ async function api(path,opts={}){
   if(!r.ok)throw Object.assign(new Error(d.error||('Erro '+r.status)),{status:r.status});return d;
 }
 /* estado pessoal (treino, saúde, rotina, compras…) — salvo na conta, nunca compartilhado */
-const STATE_KEYS=['xp','streak','karma','calm','cmds','week','vac','weight','bath','groom','food','walks','trails','stays','events','votes','circuits','chat','purchases','services','myAds','orders','credits','tx','matches','seen','mMode','host','entered','joinedChallenge','storyXP','active','lastDay'];
+const STATE_KEYS=['moods','xp','streak','karma','calm','cmds','week','vac','weight','bath','groom','food','walks','trails','stays','events','votes','circuits','chat','purchases','services','myAds','orders','credits','tx','matches','seen','mMode','host','entered','joinedChallenge','storyXP','active','lastDay'];
 function stateOut(){const o={};STATE_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
   o.myAds=(S.myAds||[]).map(a=>({...a,photo:a.photo&&String(a.photo).startsWith('data:')?'':a.photo}));o.chat=(S.chat||[]).slice(-40);
   if(SERVER)delete o.services;return o}
