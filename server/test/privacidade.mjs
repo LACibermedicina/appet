@@ -192,6 +192,8 @@ try {
   ok((await anon('POST', '/api/pay/link', { packageId: 'p1' })).status === 401, 'pagamento: precisa estar logado');
   ok((await C('GET', '/api/pay/order/qualquer')).status === 404, 'pagamento: pedido de outra pessoa não aparece');
   ok((await anon('GET', '/api/health')).data.stripe === false, 'sem chaves, o Stripe aparece como não configurado');
+  ok((await anon('GET', '/api/connect/status')).status === 401, 'recebimentos: precisa estar logado');
+  ok((await B('GET', '/api/connect/status')).data.configured === false && (await B('POST', '/api/connect/onboard', { acceptTerms: true })).status === 503, 'recebimentos: sem chaves, avisa que não está configurado');
   await A('PUT', '/api/me/profile', { state: { xp: 77 } });
   const brd = (await A('GET', '/api/board')).data.board;
   ok(brd.some(x => x.xp === 77 && x.me) && !JSON.stringify(brd).includes('@'), 'placar mostra XP real sem e-mail');

@@ -87,6 +87,34 @@ Use chaves `sk_test_`/`pk_test_`:
 - Opcional: cadastrar os produtos no Dashboard e usar `price` IDs.
 - Ainda falta guardar os créditos só no servidor: hoje o saldo exibido fica no perfil, e a carteira do servidor (`/api/wallet`) também é creditada.
 
+## Vendedores recebem direto (Stripe Connect · Accounts v2)
+
+Quem vende no Brechó pode ativar recebimentos. A venda vira uma **cobrança direta** na conta conectada do vendedor, e a taxa de proteção de 3% do APPET é transferida à plataforma (`payment_intent_data.application_fee_amount`). Enquanto o vendedor não ativa, segue o fluxo anterior: o APPET recebe e retém até a entrega.
+
+**Arquivos:** [server/src/connect.js](server/src/connect.js) (conta e onboarding), [server/src/payments.js](server/src/payments.js) e [server/src/server.js](server/src/server.js) (cobrança na conta do vendedor), [server/public/index.html](server/public/index.html) (cartão "Receba direto na sua conta" em Brechó → Vender).
+
+| Etapa | Implementação |
+|-------|---------------|
+| Criar conta | `POST /v2/core/accounts`: `dashboard: full`, `identity.country: br`, `configuration.merchant.capabilities.card_payments.requested`, `configuration.customer.capabilities.automatic_indirect_tax.requested`, `defaults.responsibilities.{fees_collector,losses_collector}: stripe`, aceite dos termos (data + IP, após o vendedor marcar a caixa), `contact_email`, `display_name`, `include`. Uma conta por usuário, salva em `users[id].stripeAccountId`. |
+| Onboarding (KYC) | `POST /v2/core/account_links`, `use_case.type: account_onboarding`, volta para `/?vendedor=ok` (ou `/?vendedor=refazer` se o link expirar). |
+| Cobrar | Checkout Session criada com o cabeçalho `Stripe-Account` = conta do vendedor, `application_fee_amount` = 3% do item. No navegador, `Stripe(pk, {stripeAccount})`. |
+| Confirmar | Webhook `checkout.session.completed` de contas conectadas, ou consulta da sessão na conta do vendedor. |
+
+**Diferenças em relação ao blueprint (de propósito):**
+- `simulate_accept_tos_obo` e o telefone `0000000000` só são enviados com chave `sk_test_`. Em produção, os dados vêm do onboarding.
+- `refresh_url`/`return_url` apontam para o APPET, não para o Workbench.
+- O pagamento usa o formulário embutido (`ui_mode: form` + `return_url`) em vez de `success_url` hospedado, igual ao resto do app.
+- `allowed_payment_method_types: [card]` não foi enviado: o parâmetro chegou na versão `2026-09-30.endive`, e o SDK usa `2026-03-25.dahlia`. Os métodos aceitos seguem as configurações de pagamento da conta (cartão, Pix…). Para só cartão, ative apenas cartão no painel.
+
+**Para ativar:**
+1. Em [Connect → configurações](https://dashboard.stripe.com/settings/connect), conclua o perfil da plataforma (Brasil) e ative contas com Dashboard completo.
+2. Crie um **segundo webhook**, escutando eventos de **contas conectadas**, na mesma URL `https://appet.m3d.pro/api/pay/webhook/stripe`, com `checkout.session.completed` e `checkout.session.async_payment_succeeded`. Coloque o segredo em `APPET_ENV` como `STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...`.
+3. Teste em modo de teste: Brechó → Vender → Ativar recebimentos → conclua o onboarding → compre o item com outra conta usando o cartão `4000 0000 0000 0077` (o saldo cai disponível na hora).
+
+**Pendências:**
+- Reembolsos e disputas do Brechó (a mediação por IA) em vendas diretas precisam de `refunds.create` na conta do vendedor (com `refund_application_fee` se for o caso). Hoje a mediação só registra a decisão.
+- Profissionais e petsitters podem usar o mesmo recebimento direto: basta cobrar o serviço com a conta conectada do prestador.
+
 ## Recursos
 
 - https://support.stripe.com

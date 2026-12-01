@@ -806,6 +806,8 @@ body.haswin #ambient,body.hasover #ambient{opacity:0;pointer-events:none;transfo
 .amb-day>*{background:rgba(255,255,255,.28);border-radius:99px;padding:5px 11px;font-weight:600;color:var(--ink2);transition:background .2s,transform .15s}
 .amb-day button:hover{background:rgba(255,255,255,.7);transform:translateY(-2px)}
 @media(max-width:760px){#ambient{position:relative;left:auto;top:auto;transform:none;width:auto;margin:20px 12px 120px}body.haswin #ambient{transform:none}}
+
+.sellpay{display:flex;align-items:center;gap:12px;margin-bottom:12px;background:linear-gradient(110deg,#f3fff9,#eef6ff);flex-wrap:wrap}.sellpay .sp-e{font-size:28px}.sellpay.ok{background:#f1fff6}.sellpay .grow{flex:1;min-width:200px}
 </style>
 </head>
 <body>
@@ -1270,7 +1272,7 @@ function enterDesk(){
   const firstEntry=!wasOn,fold=pendingFolder;pendingFolder=null;
   setTimeout(()=>{
     if(fold){openFolder(fold,$(`.dicon[data-g="${fold}"]`));return}
-    if(!text){if(firstEntry)openTV();return}
+    if(!text){if(firstEntry&&!noTVOnce)openTV();noTVOnce=false;return}
     const pn=S.pet.name;const knew=[pn&&('o pet se chama '+pn),S.pet.breed,S.pet.age].filter(Boolean);
     if(knew.length)notify('Seu APPET está configurado','Anotei: '+knew.join(', ')+'. Para corrigir, toque aqui.','perfil',7000);
     startGuide(list,text);
@@ -1501,7 +1503,7 @@ async function stripeCheckout(o,w){
     const d=await api('/pay/link',{method:'POST',body:o.pay.body});
     if(!d.clientSecret||!d.publishableKey)throw new Error('Pagamento indisponível no momento.');
     pend.ref=d.orderId;try{localStorage.setItem('appet-pay-pending',JSON.stringify(pend))}catch(e){}
-    const StripeF=await loadStripeJs();const stripe=StripeF(d.publishableKey);
+    const StripeF=await loadStripeJs();const stripe=StripeF(d.publishableKey,d.stripeAccount?{stripeAccount:d.stripeAccount}:undefined);
     const checkout=stripe.initCheckoutFormSdk({clientSecret:Promise.resolve(d.clientSecret),appearance:PAY_APPEAR});
     body.innerHTML='<div id="checkout-form"></div>';
     const form=checkout.createForm({layout:'expanded'});form.mount('#checkout-form');
@@ -1518,10 +1520,37 @@ async function stripeCheckout(o,w){
   }catch(e){body.innerHTML=`<div class="card" style="background:#fff4f4"><b>Não foi possível abrir o pagamento</b><p class="mut">${esc(e.message||String(e))}</p></div>`}
 }
 /* ao voltar do banco / 3D Secure, ou num pagamento que ficou pendente */
+
+/* ---- vendedor recebe direto (Stripe Connect) ---- */
+let SELLER={loaded:false,configured:false,account:null,ready:false};
+async function loadSeller(){if(!(SERVER&&ME&&PAYCFG.stripe))return;try{const d=await api('/connect/status');SELLER={loaded:true,...d}}catch(e){SELLER.loaded=true}if(wins.brecho)rerender('brecho')}
+function sellerPayCard(){
+  if(!payReady())return '';
+  if(!ME)return `<div class="card sellpay"><span class="sp-e">💸</span><div class="grow"><b>Receba direto na sua conta</b><div class="mut">Entre na sua conta para ativar os recebimentos das suas vendas.</div></div></div>`;
+  if(!SELLER.loaded){setTimeout(loadSeller,0);return `<div class="card sellpay"><span class="sp-e">💸</span><div class="grow"><b>Recebimentos</b><div class="mut">Verificando…</div></div></div>`}
+  if(SELLER.ready)return `<div class="card sellpay ok"><span class="sp-e">✅</span><div class="grow"><b>Recebimentos ativos</b><div class="mut">O comprador paga e o valor cai direto na sua conta Stripe, menos a taxa de proteção de 3% do APPET.</div></div><button class="btn s sm" id="spOpen">Abrir painel</button></div>`;
+  return `<div class="card sellpay"><span class="sp-e">💸</span><div class="grow"><b>${SELLER.account?'Termine de ativar os recebimentos':'Receba direto na sua conta'}</b><div class="mut">${SELLER.account?'Faltam alguns dados no Stripe (identidade e conta bancária) para liberar seus recebimentos.':'Ative uma vez e o valor das suas vendas cai direto na sua conta. Enquanto isso, o APPET guarda o pagamento até você confirmar a entrega.'}</div></div><button class="btn p sm" id="spGo">${SELLER.account?'Continuar':'Ativar recebimentos'}</button></div>`;
+}
+function startSellerOnboarding(){
+  const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
+  w.innerHTML=`<div class="modal" style="width:min(460px,100%)"><h2>Ativar recebimentos 💸</h2><p class="m">Você vai para uma página segura do Stripe para informar seus dados e a conta bancária onde quer receber. Leva uns 5 minutos.</p>
+    <label class="row" style="gap:8px;align-items:flex-start;font-size:13px;margin:10px 0"><input type="checkbox" id="spT" style="margin-top:3px"><span>Li e aceito o <a href="https://stripe.com/br/legal/connect-account" target="_blank" rel="noopener">Contrato de Conta Conectada do Stripe</a>, que inclui os <a href="https://stripe.com/br/legal/ssa" target="_blank" rel="noopener">Termos de Serviço do Stripe</a>.</span></label>
+    <div class="mact"><button class="btn g" id="spX">Agora não</button><button class="btn p" id="spOk" disabled>Continuar no Stripe →</button></div></div>`;
+  $('#spT',w).onchange=e=>{$('#spOk',w).disabled=!e.target.checked};$('#spX',w).onclick=()=>w.remove();
+  $('#spOk',w).onclick=async()=>{const b=$('#spOk',w);b.disabled=true;b.textContent='Abrindo o Stripe…';
+    try{const d=await api('/connect/onboard',{method:'POST',body:{acceptTerms:true}});location.href=d.url}
+    catch(e){b.disabled=false;b.textContent='Continuar no Stripe →';notify('Não foi possível',e.message,'brecho',5000)}};
+}
+let noTVOnce=false;
+function ensureDesk(){if(!deskOn){noTVOnce=true;pendingPrompt={ids:[],text:''};pendingFolder=null;enterDesk()}}
+async function resumeSeller(){const q=new URLSearchParams(location.search);const v=q.get('vendedor');if(!v)return;history.replaceState(null,'',location.pathname);
+  await loadSeller();ensureDesk();mkTab='sell';setTimeout(()=>openApp('brecho'),600);
+  if(v==='refazer'){startSellerOnboarding();return}
+  notify(SELLER.ready?'Recebimentos ativos ✅':'Quase lá',SELLER.ready?'Suas próximas vendas no Brechó caem direto na sua conta.':'O Stripe ainda está conferindo seus dados. Volte aqui em alguns minutos.','brecho',7000)}
 async function resumePayment(){
   if(!(SERVER&&ME))return;let p=null;try{p=JSON.parse(localStorage.getItem('appet-pay-pending')||'null')}catch(e){}
   const q=new URLSearchParams(location.search);const ref=q.get('ref');
-  if(q.get('pagamento')){history.replaceState(null,'',location.pathname)}
+  if(q.get('pagamento')){history.replaceState(null,'',location.pathname);ensureDesk()}
   if(!p||(ref&&p.ref!==ref))return;
   const d=await waitPaid(p.ref,ref?20:2);
   if(d&&d.status!=='pending'){localStorage.removeItem('appet-pay-pending');if(applyPaid(p))notify('Pagamento aprovado ✓',`${p.title} · ${money(p.total)}`,'carteira',6000)}
@@ -3211,7 +3240,7 @@ R.brecho=()=>{
   if(mkTab==='buy'){const list=allItems().filter(i=>mkF==='all'||(mkF==='novo'?i.novo:!i.novo));
     return tabs+`<div class="row" style="margin-bottom:12px;flex-wrap:wrap">${[['all','Todos'],['novo','Novos'],['usado','Usados']].map(([k,l])=>`<button class="chip ${mkF===k?'':''}" data-mf="${k}" style="${mkF===k?'background:var(--violet);color:#fff':''}">${l}</button>`).join('')}<span class="mut" style="margin-left:auto">Pagamento protegido: o vendedor só recebe depois que você confirma a entrega.</span></div>
     <div class="grid s">${list.map(i=>`<div class="prod item">${i.hl?'<span class="hl">⭐ DESTAQUE</span>':''}<div class="im" style="${i.photo?`background-image:url(${i.photo})`:''}">${i.photo?'':i.e}</div><div class="nm">${esc(i.t)}</div><div class="row" style="gap:4px;flex-wrap:wrap"><span class="pill ${i.novo?'ok':'b'}">${esc(i.cond)}</span>${i.example?exTag:''}</div><div class="mut" style="font-size:12px">${esc(i.s)} · ${i.k}</div><div class="pr"><b>${money(i.p)}</b></div>${i.mine?'<span class="pill v">Seu anúncio</span>':`<button class="btn p sm" data-bi="${i.id}">Comprar</button>`}</div>`).join('')}</div>`}
-  if(mkTab==='sell')return tabs+`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"><div class="card">
+  if(mkTab==='sell')return tabs+sellerPayCard()+`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"><div class="card">
      <div class="f"><label>Foto do item</label><label class="photodrop" style="height:130px;${draft.photo?`background-image:url(${draft.photo})`:''}">${draft.photo?'':'<span>📷<br>Adicionar foto</span>'}<input type="file" accept="image/*" id="sPhoto" hidden></label></div>
      <div class="f"><label>Título</label><input id="sT" value="${esc(draft.t)}" placeholder="Ex.: Peitoral antipuxão tamanho M"></div>
      <div class="row2"><div class="f"><label>Categoria</label><select id="sC">${CATS.map(c=>`<option ${draft.c===c?'selected':''}>${c}</option>`).join('')}</select></div>
@@ -3256,6 +3285,7 @@ function disputeFallback(o,r,a,ev){
   const pct=ev?100:50;return{decisao:ev?'Devolução com reembolso integral':'Reembolso parcial de 50%',reembolso_percentual:pct,devolver_item:ev,justificativa:ev?'A prova enviada indica diferença em relação ao anúncio. O item volta ao vendedor e o comprador é reembolsado.':'Sem prova anexada, a divergência não pode ser confirmada por completo; propõe-se acordo de 50%.',pontos_comprador:a||r,pontos_vendedor:'Afirma que o item foi anunciado corretamente.'};
 }
 B.brecho=b=>{
+  const spg=$('#spGo',b);if(spg)spg.onclick=startSellerOnboarding;const spo=$('#spOpen',b);if(spo)spo.onclick=()=>window.open('https://dashboard.stripe.com','_blank','noopener');
   $$('[data-mt]',b).forEach(x=>x.onclick=()=>{mkTab=x.dataset.mt;dispute=null;rerender('brecho')});
   $$('[data-mf]',b).forEach(x=>x.onclick=()=>{mkF=x.dataset.mf;rerender('brecho')});
   $$('[data-bi]',b).forEach(x=>x.onclick=()=>{const it=allItems().find(i=>i.id===x.dataset.bi);if(!it.example&&needLogin(()=>rerender('brecho')))return;const ship=/km/.test(it.k)&&parseFloat(it.k)>3?14.9:9.9;const fee=+(it.p*.03).toFixed(2);
@@ -3577,7 +3607,7 @@ async function loadAccount(){
   try{sessionStorage.removeItem('appet-visit')}catch(e){}
   S._hadPhoto=!!S.photo;
   await Promise.all([loadCommunity(),loadServices(),loadListings(),syncMatches(),loadBoard()]);
-  resumePayment();
+  resumePayment();resumeSeller();
   applyBg();if(deskOn){renderDesk(new Set(S.active));refreshAll()}
 }
 async function syncProfile(){

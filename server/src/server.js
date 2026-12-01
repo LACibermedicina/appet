@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 import agoraToken from 'agora-token';
 import { askAI, PROMPTS } from './ai.js';
+import { connectRouter, connectedAccountOf, accountReady } from './connect.js';
 import { PACKAGES, createPaymentLink, parseStripeWebhook, checkMercadoPago, checkStripeSession } from './payments.js';
 import { store } from './store.js';
 import { authRouter, sessionMiddleware, requireAuth } from './auth.js';
@@ -36,6 +37,7 @@ app.use('/api', circlesRouter());
 app.use('/api', rankingRouter());
 app.use('/api', listingsRouter());
 app.use('/api', livesRouter());
+app.use('/api', connectRouter());
 app.use(express.json({ limit: '2mb' }));
 
 const userOf = req => req.user.id; // sempre a conta logada
@@ -102,13 +104,19 @@ app.post('/api/pay/link', requireAuth, async (req, res) => {
       if (!(amount > 0)) return res.status(400).json({ error: 'Item sem preço.' });
       const shipping = Math.min(Math.max(Math.round(Number(listing.shipping) || 0), 0), 5000);
       const fee = Math.round(amount * 0.03);
-      item = { name: `Brechó: ${real.data.title}`, amount: amount + shipping + fee, metadata: { listingId: real.id, sellerId: real.userId } };
+      item = { name: `Brechó: ${real.data.title}`, amount: amount + shipping + fee, fee, metadata: { listingId: real.id, sellerId: real.userId } };
     } else return res.status(400).json({ error: 'informe packageId ou listing' });
+    // vendedor que já ativou recebimentos: o dinheiro vai direto para ele, menos a taxa do APPET
+    let sellerAccount = null;
+    if (listing && (env.PAYMENT_PROVIDER || 'stripe') === 'stripe') {
+      const acc = connectedAccountOf(item.metadata.sellerId);
+      try { if (acc && await accountReady(acc)) sellerAccount = acc; } catch (e) { console.warn('connect:', e.message); }
+    }
     const orderId = id('ord');
-    store.createOrder({ id: orderId, userId, item, escrow: !!listing, email: req.user.email });
-    const link = await createPaymentLink({ userId, item, orderId });
+    store.createOrder({ id: orderId, userId, item, escrow: !!listing && !sellerAccount, email: req.user.email, stripeAccount: sellerAccount });
+    const link = await createPaymentLink({ userId, item, orderId, sellerAccount, applicationFee: item.fee || 0 });
     store.updateOrder(orderId, { provider: link.provider, providerId: link.id, url: link.url });
-    res.json({ orderId, url: link.url, provider: link.provider, clientSecret: link.clientSecret || null, publishableKey: env.STRIPE_PUBLISHABLE_KEY || null });
+    res.json({ orderId, url: link.url, provider: link.provider, clientSecret: link.clientSecret || null, publishableKey: env.STRIPE_PUBLISHABLE_KEY || null, stripeAccount: link.stripeAccount || null, direct: !!sellerAccount });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -117,7 +125,7 @@ app.get('/api/pay/order/:id', requireAuth, async (req, res) => {
   const o = store.order(req.params.id);
   if (!o || o.userId !== userOf(req)) return res.sendStatus(404);
   if (o.status === 'pending' && o.provider === 'stripe' && o.providerId) {
-    try { if ((await checkStripeSession(o.providerId)).paid) await fulfill(o.id); } catch (e) { console.warn('stripe:', e.message); }
+    try { if ((await checkStripeSession(o.providerId, o.stripeAccount)).paid) await fulfill(o.id); } catch (e) { console.warn('stripe:', e.message); }
   }
   const cur = store.order(o.id);
   res.json({ orderId: cur.id, status: cur.status, item: { name: cur.item.name, amount: cur.item.amount, metadata: cur.item.metadata } });

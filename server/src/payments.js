@@ -14,7 +14,7 @@ export const PACKAGES = {
 };
 
 /** Cria um link de pagamento. item = {name, amount (centavos), metadata} */
-export async function createPaymentLink({ userId, item, orderId }) {
+export async function createPaymentLink({ userId, item, orderId, sellerAccount = null, applicationFee = 0 }) {
   const success = `${env.PUBLIC_URL}/pagamento/ok?ref=${orderId}`;
   const cancel = `${env.PUBLIC_URL}/pagamento/cancelado?ref=${orderId}`;
   const provider = env.PAYMENT_PROVIDER || 'stripe';
@@ -37,8 +37,10 @@ export async function createPaymentLink({ userId, item, orderId }) {
       client_reference_id: orderId,
       metadata: { userId, orderId, ...(item.metadata || {}) },
       expires_at: Math.floor(Date.now() / 1000) + 60 * 60 * 23,
-    });
-    return { provider, url: null, id: session.id, clientSecret: session.client_secret };
+      // vendedor com conta conectada: cobrança direta na conta dele; a taxa do APPET vai para a plataforma
+      ...(sellerAccount ? { payment_intent_data: { application_fee_amount: applicationFee } } : {}),
+    }, sellerAccount ? { stripeAccount: sellerAccount } : undefined);
+    return { provider, url: null, id: session.id, clientSecret: session.client_secret, stripeAccount: sellerAccount };
   }
 
   if (provider === 'mercadopago') {
@@ -63,16 +65,20 @@ export async function createPaymentLink({ userId, item, orderId }) {
 }
 
 /** Consulta a sessão no Stripe (garante o crédito mesmo se o webhook atrasar ou não estiver configurado) */
-export async function checkStripeSession(sessionId) {
+export async function checkStripeSession(sessionId, stripeAccount = null) {
   if (!stripe || !sessionId) return { paid: false };
-  const s = await stripe.checkout.sessions.retrieve(sessionId);
+  const s = await stripe.checkout.sessions.retrieve(sessionId, {}, stripeAccount ? { stripeAccount } : undefined);
   return { paid: s.payment_status === 'paid' || s.payment_status === 'no_payment_required', status: s.status };
 }
 
 /** Valida o webhook do Stripe e devolve {orderId, paid} */
 export function parseStripeWebhook(rawBody, signature) {
-  if (!stripe || !env.STRIPE_WEBHOOK_SECRET) throw new Error('Stripe não configurado');
-  const ev = stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+  // aceita o webhook da plataforma e o de contas conectadas (cada um tem o próprio segredo)
+  const secrets = [env.STRIPE_WEBHOOK_SECRET, env.STRIPE_CONNECT_WEBHOOK_SECRET].filter(Boolean);
+  if (!stripe || !secrets.length) throw new Error('Stripe não configurado');
+  let ev, err;
+  for (const sec of secrets) { try { ev = stripe.webhooks.constructEvent(rawBody, signature, sec); break; } catch (e) { err = e; } }
+  if (!ev) throw err;
   if (ev.type === 'checkout.session.completed' && ev.data.object.payment_status === 'paid') {
     return { orderId: ev.data.object.client_reference_id, paid: true };
   }
