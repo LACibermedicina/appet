@@ -1475,6 +1475,60 @@ function stopAppStuff(id){if(id==='lives'&&LIVES.cur)endLive(true);if(id==='poet
    ========================================================= */
 const R={},B={};
 /* =========================================================
+   COBRANÇA REAL PELO STRIPE (formulário embutido)
+   Créditos, anúncios e itens reais do Brechó. Sem Stripe configurado, o checkout continua em modo demonstração.
+   ========================================================= */
+let PAYCFG={stripe:false};
+const payReady=()=>SERVER&&PAYCFG.stripe;
+let stripeJsP=null;
+function loadStripeJs(){if(window.Stripe)return Promise.resolve(window.Stripe);
+  if(!stripeJsP)stripeJsP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://js.stripe.com/dahlia/stripe.js';sc.onload=()=>window.Stripe?ok(window.Stripe):no(new Error('Stripe indisponível'));sc.onerror=()=>{stripeJsP=null;no(new Error('Não foi possível carregar o pagamento.'))};document.head.appendChild(sc)});
+  return stripeJsP}
+const PAY_APPEAR={theme:'stripe',labels:'auto',inputs:'spaced',variables:{borderRadius:'4px',colorBackground:'#ffffff',colorDanger:'#df1b41',colorPrimary:'#0570de',colorSuccess:'#00c853',colorText:'#30313d',fontFamily:'default',fontSizeBase:'16px',spacingUnit:'4px'}};
+/* o que fazer quando um pedido é confirmado (também depois de voltar de um redirecionamento do banco) */
+function applyPaid(p){
+  S.paidRefs=S.paidRefs||[];if(S.paidRefs.includes(p.ref))return false;S.paidRefs.unshift(p.ref);S.paidRefs=S.paidRefs.slice(0,50);
+  S.tx.unshift({d:ago(0),t:p.title,v:p.total,k:'brl',m:'stripe',ref:p.ref});
+  if(p.kind==='credits'){S.credits+=p.credits;S.tx.unshift({d:ago(0),t:`Compra de ${p.credits} créditos`,v:p.credits,k:'cr'});addXP(5,`+${p.credits} créditos na carteira`)}
+  if(p.kind==='ad'){if(p.adId==='a2')S.proAd=true;if(p.adId==='a1'){const ad=S.myAds.find(x=>!x.hl);if(ad)ad.hl=true}notify('Anúncio ativado 📣',p.title+' já está no ar.','carteira')}
+  if(p.kind==='brecho'){S.orders.unshift({...p.order,ref:p.ref,d:ago(0),st:'Pago · a caminho'});contract({kind:'order',title:p.order.t,with:p.order.s,when:'',price:p.order.p,emoji:'📦',listingId:p.listingId});mkTab='orders'}
+  saveProfile();refreshPay();return true;
+}
+async function waitPaid(ref,tries=20){for(let i=0;i<tries;i++){try{const d=await api('/pay/order/'+ref);if(d.status&&d.status!=='pending')return d}catch(e){}await new Promise(r=>setTimeout(r,i<5?1500:3000))}return null}
+async function stripeCheckout(o,w){
+  const body=$('#payBody',w);const pend={title:o.title,total:o.total,...o.pay};
+  try{
+    const d=await api('/pay/link',{method:'POST',body:o.pay.body});
+    if(!d.clientSecret||!d.publishableKey)throw new Error('Pagamento indisponível no momento.');
+    pend.ref=d.orderId;try{localStorage.setItem('appet-pay-pending',JSON.stringify(pend))}catch(e){}
+    const StripeF=await loadStripeJs();const stripe=StripeF(d.publishableKey);
+    const checkout=stripe.initCheckoutFormSdk({clientSecret:Promise.resolve(d.clientSecret),appearance:PAY_APPEAR});
+    body.innerHTML='<div id="checkout-form"></div>';
+    const form=checkout.createForm({layout:'expanded'});form.mount('#checkout-form');
+    const la=await checkout.loadActions();
+    if(la.type!=='success')throw new Error('Não foi possível abrir o formulário de pagamento.');
+    form.on('confirm',async ev=>{
+      try{const r=await la.actions.confirm({formConfirmEvent:ev});
+        if(r&&r.type==='error'){notify('Pagamento não concluído',r.error?.message||'Tente outro método.','carteira',5000);return}
+        body.innerHTML='<div style="text-align:center;padding:30px 0"><div class="spin"></div><b>Confirmando pagamento…</b><p class="mut">Falando com o Stripe</p></div>';
+        const ok=await waitPaid(pend.ref);
+        if(ok&&ok.status!=='pending'){localStorage.removeItem('appet-pay-pending');w.remove();applyPaid(pend);o.after&&o.after(pend.ref);notify('Pagamento aprovado ✓',`${o.title} · ${money(o.total)}`,'carteira',5000)}
+        else{w.remove();notify('Pagamento em processamento','Assim que o Stripe confirmar (Pix pode levar alguns minutos), o APPET aplica automaticamente.','carteira',7000)}
+      }catch(err){console.error('Payment confirmation error:',err);notify('Erro no pagamento',err.message||String(err),'carteira',5000)}});
+  }catch(e){body.innerHTML=`<div class="card" style="background:#fff4f4"><b>Não foi possível abrir o pagamento</b><p class="mut">${esc(e.message||String(e))}</p></div>`}
+}
+/* ao voltar do banco / 3D Secure, ou num pagamento que ficou pendente */
+async function resumePayment(){
+  if(!(SERVER&&ME))return;let p=null;try{p=JSON.parse(localStorage.getItem('appet-pay-pending')||'null')}catch(e){}
+  const q=new URLSearchParams(location.search);const ref=q.get('ref');
+  if(q.get('pagamento')){history.replaceState(null,'',location.pathname)}
+  if(!p||(ref&&p.ref!==ref))return;
+  const d=await waitPaid(p.ref,ref?20:2);
+  if(d&&d.status!=='pending'){localStorage.removeItem('appet-pay-pending');if(applyPaid(p))notify('Pagamento aprovado ✓',`${p.title} · ${money(p.total)}`,'carteira',6000)}
+  else if(ref)notify('Pagamento em processamento','Assim que o Stripe confirmar, o APPET aplica automaticamente.','carteira',6000);
+}
+
+/* =========================================================
    FUNDO VIVO: humor do tutor e do pet, o dia de hoje e uma mensagem lúdica
    (só aparece quando nada está aberto)
    ========================================================= */
@@ -3048,7 +3102,7 @@ function petContext(){
 /* =========================================================
    CRÉDITOS & CHECKOUT (link de pagamento)
    ========================================================= */
-Object.assign(S,{credits:120,tx:[{d:ago(0),t:'Bônus de boas-vindas',v:+120,k:'cr'}],myAds:[],orders:[],consults:[],proAd:false});
+Object.assign(S,{proAd:false,paidRefs:[],credits:120,tx:[{d:ago(0),t:'Bônus de boas-vindas',v:+120,k:'cr'}],myAds:[],orders:[],consults:[],proAd:false});
 const PKGS=[{id:'p1',cr:100,b:0,p:19.9},{id:'p2',cr:300,b:30,p:49.9,best:1},{id:'p3',cr:800,b:120,p:119.9}];
 const ADPKGS=[
  {id:'a1',n:'Destaque no Brechó',e:'🏷️',d:'Seu item no topo e com selo por 7 dias',cr:30,p:9.9},
@@ -3072,6 +3126,15 @@ function drawQR(cv,seed){
 }
 /* checkout({title, lines:[[nome,valor]], total, credits?, onPaid(method,ref)}) */
 function checkout(o){
+  if(o.pay&&payReady()){
+    if(needLogin(()=>checkout(o)))return;
+    const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
+    w.innerHTML=`<div class="modal paybox"><div class="between"><h2>Pagamento</h2><button class="btn g sm" id="pX">✕</button></div><p class="m">${esc(o.title)}</p>
+      <div class="card" style="box-shadow:0 0 0 1px var(--line);margin-bottom:12px">${o.lines.map(l=>`<div class="sumline"><span>${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="sumline t"><span>Total</span><span>${money(o.total)}</span></div></div>
+      <div id="payBody"><div style="text-align:center;padding:24px 0"><div class="spin"></div><b>Abrindo pagamento seguro…</b></div></div>
+      <p class="mut" style="font-size:11px;margin-top:10px">🔒 Pagamento processado pelo Stripe. O APPET não vê nem guarda os dados do seu cartão.</p></div>`;
+    $('#pX',w).onclick=()=>w.remove();stripeCheckout(o,w);return;
+  }
   let m='link',stage='form';const ref='APT-'+rid(8);const code=rid(6);const url=`https://pagar.appet.app/${code}`;
   const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
   const close=()=>w.remove();
@@ -3086,7 +3149,7 @@ function checkout(o){
        :m==='pix'?`<canvas class="qr" id="pQR" width="290" height="290"></canvas><div class="code" style="margin-top:12px">00020126580014BR.GOV.BCB.PIX0136appet-demo-${code.toLowerCase()}5204000053039865406${o.total.toFixed(2)}5802BR5905APPET6009SAO PAULO62070503${code}6304DEMO</div><div class="row" style="margin-top:10px"><button class="btn s sm" id="pCopy">📋 Copiar código Pix</button><button class="btn p sm" id="pGo">Já paguei</button></div>`
        :m==='cartao'?`<div class="card"><b>💳 Cartão de crédito ou débito</b><p class="mut" style="margin-top:4px">Você vai para a página segura do provedor de pagamento. O APPET não recebe nem guarda o número do cartão.</p><div class="row" style="margin-top:8px;gap:6px"><span class="pill b">Até 3x sem juros</span><span class="pill ok">3D Secure</span></div></div><button class="btn p" style="width:100%;justify-content:center;margin-top:12px" id="pGo">Continuar para pagamento seguro</button>`
        :`<div class="card"><b>🔗 Link de pagamento</b><p class="mut" style="margin:4px 0 10px">Envie para quem vai pagar (ex.: comprador do Brechó ou alguém da família). Vale por 48 h.</p><div class="code">${url}</div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn s sm" id="pCopyL">📋 Copiar link</button><button class="btn s sm" id="pMail">✉️ Enviar por e-mail</button></div></div><button class="btn p" style="width:100%;justify-content:center;margin-top:12px" id="pGo">Simular pagamento recebido</button>`}
-      </div><div class="demo">Ambiente de demonstração: nenhuma cobrança real é feita.</div>`
+      </div><div class="demo">${payReady()?"Este item é de exemplo: nenhuma cobrança real é feita.":"Ambiente de demonstração: nenhuma cobrança real é feita."}</div>`
     :stage==='proc'?`<div style="text-align:center;padding:30px 0"><div class="spin"></div><b>Confirmando pagamento…</b><p class="mut">${m==='pix'?'Aguardando confirmação do Pix':'Falando com o provedor de pagamento'}</p></div>`
     :`<div style="text-align:center;padding:10px 0"><div class="okmark">✓</div><h2>Pagamento aprovado</h2><p class="m">${money(o.total)} · ${{link:'Link',pix:'Pix',cartao:'Cartão',enviar:'Link de pagamento'}[m]} · ref. ${ref}</p>
       <div class="card" style="text-align:left">${o.lines.map(l=>`<div class="sumline"><span>${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}</div>
@@ -3118,11 +3181,11 @@ R.carteira=()=>`<div class="wallet"><div><div style="font-size:13px;opacity:.9;f
 B.carteira=b=>{
   $$('[data-wt]',b).forEach(x=>x.onclick=()=>{walletTab=x.dataset.wt;rerender('carteira')});
   $$('[data-buy]',b).forEach(x=>x.onclick=()=>{const p=PKGS.find(k=>k.id===x.dataset.buy);
-    checkout({title:`Pacote de ${p.cr+p.b} créditos`,lines:[[`${p.cr} créditos`,p.p]].concat(p.b?[[`+${p.b} créditos bônus`,0]]:[]),total:p.p,credits:p.cr+p.b,
+    checkout({title:`Pacote de ${p.cr+p.b} créditos`,lines:[[`${p.cr} créditos`,p.p]].concat(p.b?[[`+${p.b} créditos bônus`,0]]:[]),total:p.p,credits:p.cr+p.b,pay:{kind:'credits',credits:p.cr+p.b,body:{packageId:p.id}},
       onPaid:()=>{S.credits+=p.cr+p.b;S.tx.unshift({d:ago(0),t:`Compra de ${p.cr+p.b} créditos`,v:p.cr+p.b,k:'cr'});addXP(5,`+${p.cr+p.b} créditos na carteira`)}})});
   const activate=a=>{if(a.id==='a2')S.proAd=true;if(a.id==='a1'){const ad=S.myAds.find(x=>!x.hl);if(ad){ad.hl=true}}notify('Anúncio ativado 📣',a.n+' já está no ar.','carteira');refreshPay()};
   $$('[data-adcr]',b).forEach(x=>x.onclick=()=>{const a=ADPKGS.find(k=>k.id===x.dataset.adcr);if(spend(a.cr,a.n))activate(a)});
-  $$('[data-adbrl]',b).forEach(x=>x.onclick=()=>{const a=ADPKGS.find(k=>k.id===x.dataset.adbrl);checkout({title:a.n,lines:[[a.n,a.p]],total:a.p,onPaid:()=>activate(a)})});
+  $$('[data-adbrl]',b).forEach(x=>x.onclick=()=>{const a=ADPKGS.find(k=>k.id===x.dataset.adbrl);checkout({title:a.n,lines:[[a.n,a.p]],total:a.p,pay:{kind:'ad',adId:a.id,body:{packageId:a.id}},onPaid:()=>activate(a)})});
 };
 
 /* =========================================================
@@ -3196,7 +3259,7 @@ B.brecho=b=>{
   $$('[data-mt]',b).forEach(x=>x.onclick=()=>{mkTab=x.dataset.mt;dispute=null;rerender('brecho')});
   $$('[data-mf]',b).forEach(x=>x.onclick=()=>{mkF=x.dataset.mf;rerender('brecho')});
   $$('[data-bi]',b).forEach(x=>x.onclick=()=>{const it=allItems().find(i=>i.id===x.dataset.bi);if(!it.example&&needLogin(()=>rerender('brecho')))return;const ship=/km/.test(it.k)&&parseFloat(it.k)>3?14.9:9.9;const fee=+(it.p*.03).toFixed(2);
-    checkout({title:`Brechó: ${it.t}`,lines:[[it.t,it.p],['Entrega',ship],['Proteção ao comprador (3%)',fee]],total:+(it.p+ship+fee).toFixed(2),
+    checkout({title:`Brechó: ${it.t}`,lines:[[it.t,it.p],['Entrega',ship],['Proteção ao comprador (3%)',fee]],total:+(it.p+ship+fee).toFixed(2),pay:it.real&&!it.mine?{kind:'brecho',listingId:it.id,order:{t:it.t,e:it.e,p:it.p,s:it.s,novo:it.novo,cond:it.cond},body:{listing:{id:it.id,shipping:Math.round(ship*100)}}}:undefined,
       onPaid:(m,ref)=>{S.orders.unshift({t:it.t,e:it.e,p:it.p,s:it.s,d:ago(0),ref,st:'Pago · a caminho',novo:it.novo,cond:it.cond,example:!!it.example});if(!it.example)contract({kind:'order',title:it.t,with:it.s,when:'',price:it.p,emoji:'📦',listingId:it.id});mkTab='orders';refreshPay();notify('Pedido confirmado 📦',`${it.t}: o valor fica retido até você confirmar a entrega.`,'brecho')}})});
   const keep=()=>{const g=id=>$(id,b);if(!g('#sT'))return;draft.t=g('#sT').value;draft.c=g('#sC').value;draft.cond=g('#sCond').value;draft.p=g('#sP').value;draft.d=g('#sD').value;draft.hl=g('#sHL').checked};
   const sp=$('#sPhoto',b);if(sp)sp.onchange=e=>{const f=e.target.files[0];if(!f)return;keep();loadPhoto(f,d=>{if(d){draft.photo=d;rerender('brecho')}})};
@@ -3491,7 +3554,7 @@ async function api(path,opts={}){
   if(!r.ok)throw Object.assign(new Error(d.error||('Erro '+r.status)),{status:r.status});return d;
 }
 /* estado pessoal (treino, saúde, rotina, compras…) — salvo na conta, nunca compartilhado */
-const STATE_KEYS=['moods','xp','streak','karma','calm','cmds','week','vac','weight','bath','groom','food','walks','trails','stays','events','votes','circuits','chat','purchases','services','myAds','orders','credits','tx','matches','seen','mMode','host','entered','joinedChallenge','storyXP','active','lastDay'];
+const STATE_KEYS=['moods','paidRefs','proAd','xp','streak','karma','calm','cmds','week','vac','weight','bath','groom','food','walks','trails','stays','events','votes','circuits','chat','purchases','services','myAds','orders','credits','tx','matches','seen','mMode','host','entered','joinedChallenge','storyXP','active','lastDay'];
 function stateOut(){const o={};STATE_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
   o.myAds=(S.myAds||[]).map(a=>({...a,photo:a.photo&&String(a.photo).startsWith('data:')?'':a.photo}));o.chat=(S.chat||[]).slice(-40);
   if(SERVER)delete o.services;return o}
@@ -3514,6 +3577,7 @@ async function loadAccount(){
   try{sessionStorage.removeItem('appet-visit')}catch(e){}
   S._hadPhoto=!!S.photo;
   await Promise.all([loadCommunity(),loadServices(),loadListings(),syncMatches(),loadBoard()]);
+  resumePayment();
   applyBg();if(deskOn){renderDesk(new Set(S.active));refreshAll()}
 }
 async function syncProfile(){
@@ -3557,7 +3621,7 @@ async function accountAction(){
   location.reload();
 }
 async function initServer(){
-  try{const r=await fetch('/api/health',{cache:'no-store'});if(!r.ok)return;const h=await r.json();if(!h||h.ok!==true)return}catch(e){return}
+  try{const r=await fetch('/api/health',{cache:'no-store'});if(!r.ok)return;const h=await r.json();if(!h||h.ok!==true)return;PAYCFG.stripe=!!h.stripe}catch(e){return}
   SERVER=true;API_BASE='/api';
   // sem conta, nada fica guardado no aparelho: limpa dados antigos que outra pessoa possa ter deixado
   try{localStorage.removeItem('appet-profile')}catch(e){}

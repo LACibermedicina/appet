@@ -185,6 +185,13 @@ try {
   ok(perto[0].data.name === 'Bia Sitter' && perto[0].distKm < 2 && perto[1].distKm > 8, 'petsitters ordenados pela distância');
   ok(perto.every(l => l.data.lat === undefined && l.data.lng === undefined), 'a localização exata do petsitter nunca é mostrada');
   ok((await anon('GET', '/api/listings?type=sitter&q=tatuape')).data.listings.length === 1, 'busca de petsitter por bairro, sem acento');
+  // ---- cobrança (Stripe) ----
+  const itemV = (await A('POST', '/api/me/listings', { type: 'item', data: { title: 'Caminha', price: '50' } })).data.listing;
+  ok((await C('POST', '/api/pay/link', { listing: { id: 'nao-existe', amount: 1 } })).status === 404, 'pagamento: item inexistente é recusado');
+  ok((await A('POST', '/api/pay/link', { listing: { id: itemV.id } })).status === 400, 'pagamento: ninguém compra o próprio item');
+  ok((await anon('POST', '/api/pay/link', { packageId: 'p1' })).status === 401, 'pagamento: precisa estar logado');
+  ok((await C('GET', '/api/pay/order/qualquer')).status === 404, 'pagamento: pedido de outra pessoa não aparece');
+  ok((await anon('GET', '/api/health')).data.stripe === false, 'sem chaves, o Stripe aparece como não configurado');
   await A('PUT', '/api/me/profile', { state: { xp: 77 } });
   const brd = (await A('GET', '/api/board')).data.board;
   ok(brd.some(x => x.xp === 77 && x.me) && !JSON.stringify(brd).includes('@'), 'placar mostra XP real sem e-mail');

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 import agoraToken from 'agora-token';
 import { askAI, PROMPTS } from './ai.js';
-import { PACKAGES, createPaymentLink, parseStripeWebhook, checkMercadoPago } from './payments.js';
+import { PACKAGES, createPaymentLink, parseStripeWebhook, checkMercadoPago, checkStripeSession } from './payments.js';
 import { store } from './store.js';
 import { authRouter, sessionMiddleware, requireAuth } from './auth.js';
 import { postsRouter } from './posts.js';
@@ -94,15 +94,33 @@ app.post('/api/pay/link', requireAuth, async (req, res) => {
       const p = PACKAGES[packageId];
       item = { name: p.name, amount: p.amount, metadata: { packageId } };
     } else if (listing) {
-      const fee = Math.round(listing.amount * 0.03);
-      item = { name: `Brechó: ${listing.title}`, amount: listing.amount + (listing.shipping || 0) + fee, metadata: { listingId: listing.id, sellerId: listing.sellerId } };
+      // item real do Brechó: preço e vendedor vêm do cadastro, nunca do navegador
+      const real = (store.get().listings || []).find(l => l.id === listing.id && l.type === 'item');
+      if (!real) return res.status(404).json({ error: 'Item não encontrado.' });
+      if (real.userId === userId) return res.status(400).json({ error: 'Você não pode comprar o próprio item.' });
+      const amount = Math.round(Number(String(real.data.price).replace(',', '.')) * 100);
+      if (!(amount > 0)) return res.status(400).json({ error: 'Item sem preço.' });
+      const shipping = Math.min(Math.max(Math.round(Number(listing.shipping) || 0), 0), 5000);
+      const fee = Math.round(amount * 0.03);
+      item = { name: `Brechó: ${real.data.title}`, amount: amount + shipping + fee, metadata: { listingId: real.id, sellerId: real.userId } };
     } else return res.status(400).json({ error: 'informe packageId ou listing' });
     const orderId = id('ord');
     store.createOrder({ id: orderId, userId, item, escrow: !!listing, email: req.user.email });
     const link = await createPaymentLink({ userId, item, orderId });
     store.updateOrder(orderId, { provider: link.provider, providerId: link.id, url: link.url });
-    res.json({ orderId, url: link.url, provider: link.provider });
+    res.json({ orderId, url: link.url, provider: link.provider, clientSecret: link.clientSecret || null, publishableKey: env.STRIPE_PUBLISHABLE_KEY || null });
   } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Situação do pedido (só o dono). Confere no Stripe se ainda estiver pendente.
+app.get('/api/pay/order/:id', requireAuth, async (req, res) => {
+  const o = store.order(req.params.id);
+  if (!o || o.userId !== userOf(req)) return res.sendStatus(404);
+  if (o.status === 'pending' && o.provider === 'stripe' && o.providerId) {
+    try { if ((await checkStripeSession(o.providerId)).paid) await fulfill(o.id); } catch (e) { console.warn('stripe:', e.message); }
+  }
+  const cur = store.order(o.id);
+  res.json({ orderId: cur.id, status: cur.status, item: { name: cur.item.name, amount: cur.item.amount, metadata: cur.item.metadata } });
 });
 
 app.post('/api/pay/webhook/mercadopago', async (req, res) => {
@@ -152,6 +170,7 @@ app.get('/api/health', (_req, res) => res.json({
   ai: ['claude', 'gemini', 'openai', 'pollinations'].filter(p => ({ claude: env.ANTHROPIC_API_KEY, gemini: env.GEMINI_API_KEY, openai: env.OPENAI_API_KEY, pollinations: env.POLLINATIONS_BASE_URL })[p]),
   video: !!(env.AGORA_APP_ID && env.AGORA_APP_CERTIFICATE),
   payments: env.PAYMENT_PROVIDER || 'stripe',
+  stripe: !!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY) && (env.PAYMENT_PROVIDER || 'stripe') === 'stripe',
   mail: !!mailer,
 }));
 

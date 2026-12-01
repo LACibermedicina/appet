@@ -2,7 +2,7 @@
 import Stripe from 'stripe';
 
 const env = process.env;
-const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY) : null;
+const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
 
 export const PACKAGES = {
   p1: { name: '100 créditos', credits: 100, amount: 1990 },
@@ -22,16 +22,23 @@ export async function createPaymentLink({ userId, item, orderId }) {
   if (provider === 'stripe') {
     if (!stripe) throw new Error('STRIPE_SECRET_KEY ausente');
     // Sem payment_method_types: o Stripe mostra os métodos ativos no painel (Link, cartão, Pix…).
+    // Formulário embutido (Checkout Studio): o pagamento acontece dentro do APPET.
     const session = await stripe.checkout.sessions.create({
+      ui_mode: 'form',
       mode: 'payment',
       line_items: [{ quantity: 1, price_data: { currency: 'brl', unit_amount: item.amount, product_data: { name: item.name } } }],
-      success_url: success,
-      cancel_url: cancel,
+      billing_address_collection: 'auto',
+      phone_number_collection: { enabled: false },
+      automatic_tax: { enabled: false },
+      submit_type: 'auto',
+      integration_identifier: 'custom_embedded_web_0001',
+      // Necessários ao APPET: para onde voltar e qual pedido creditar.
+      return_url: `${env.PUBLIC_URL}/?pagamento=ok&ref=${orderId}`,
       client_reference_id: orderId,
       metadata: { userId, orderId, ...(item.metadata || {}) },
       expires_at: Math.floor(Date.now() / 1000) + 60 * 60 * 23,
     });
-    return { provider, url: session.url, id: session.id };
+    return { provider, url: null, id: session.id, clientSecret: session.client_secret };
   }
 
   if (provider === 'mercadopago') {
@@ -53,6 +60,13 @@ export async function createPaymentLink({ userId, item, orderId }) {
     return { provider, url: d.init_point, id: d.id };
   }
   throw new Error(`PAYMENT_PROVIDER inválido: ${provider}`);
+}
+
+/** Consulta a sessão no Stripe (garante o crédito mesmo se o webhook atrasar ou não estiver configurado) */
+export async function checkStripeSession(sessionId) {
+  if (!stripe || !sessionId) return { paid: false };
+  const s = await stripe.checkout.sessions.retrieve(sessionId);
+  return { paid: s.payment_status === 'paid' || s.payment_status === 'no_payment_required', status: s.status };
 }
 
 /** Valida o webhook do Stripe e devolve {orderId, paid} */
