@@ -8,7 +8,7 @@ import { requireAuth } from './auth.js';
 
 const env = process.env;
 const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
-const isTest = () => String(env.STRIPE_SECRET_KEY || '').startsWith('sk_test_');
+const isTest = () => /^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || ''));
 
 /** ID da conta conectada do usuário (ou null) */
 export const connectedAccountOf = userId => store.user(userId)?.stripeAccountId || null;
