@@ -3,6 +3,10 @@ import Stripe from 'stripe';
 
 const env = process.env;
 const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
+// Configuração de métodos de pagamento (cartão + Pix…) criada no painel. O ID muda entre teste e produção:
+// em produção, defina STRIPE_PAYMENT_METHOD_CONFIGURATION com o pmc_ do modo live.
+const PMC = env.STRIPE_PAYMENT_METHOD_CONFIGURATION
+  || (/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || '')) ? 'pmc_1UjgqVEMRMOTr0U4d2NKu3ko' : null);
 
 export const PACKAGES = {
   p1: { name: '100 créditos', credits: 100, amount: 1990 },
@@ -37,6 +41,8 @@ export async function createPaymentLink({ userId, item, orderId, sellerAccount =
       client_reference_id: orderId,
       metadata: { userId, orderId, ...(item.metadata || {}) },
       expires_at: Math.floor(Date.now() / 1000) + 60 * 60 * 23,
+      // métodos de pagamento da plataforma (a configuração pertence à conta do APPET, não à do vendedor)
+      ...(PMC && !sellerAccount ? { payment_method_configuration: PMC } : {}),
       // vendedor com conta conectada: cobrança direta na conta dele; a taxa do APPET vai para a plataforma
       ...(sellerAccount ? { payment_intent_data: { application_fee_amount: applicationFee } } : {}),
     }, sellerAccount ? { stripeAccount: sellerAccount } : undefined);

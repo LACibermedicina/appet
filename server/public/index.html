@@ -1515,10 +1515,14 @@ async function stripeCheckout(o,w){
         body.innerHTML='<div style="text-align:center;padding:30px 0"><div class="spin"></div><b>Confirmando pagamento…</b><p class="mut">Falando com o Stripe</p></div>';
         const ok=await waitPaid(pend.ref);
         if(ok&&ok.status!=='pending'){localStorage.removeItem('appet-pay-pending');w.remove();applyPaid(pend);o.after&&o.after(pend.ref);notify('Pagamento aprovado ✓',`${o.title} · ${money(o.total)}`,'carteira',5000)}
-        else{w.remove();notify('Pagamento em processamento','Assim que o Stripe confirmar (Pix pode levar alguns minutos), o APPET aplica automaticamente.','carteira',7000)}
+        else{w.remove();notify('Pagamento em processamento','Assim que o Stripe confirmar (Pix pode levar alguns minutos), o APPET aplica automaticamente.','carteira',7000);watchPending(pend)}
       }catch(err){console.error('Payment confirmation error:',err);notify('Erro no pagamento',err.message||String(err),'carteira',5000)}});
   }catch(e){body.innerHTML=`<div class="card" style="background:#fff4f4"><b>Não foi possível abrir o pagamento</b><p class="mut">${esc(e.message||String(e))}</p></div>`}
 }
+/* Pix e outros pagamentos que confirmam depois: continua conferindo por até 30 min com o app aberto */
+function watchPending(p){let n=0;const t=setInterval(async()=>{n++;
+  try{const d=await api('/pay/order/'+p.ref);if(d.status&&d.status!=='pending'){clearInterval(t);try{localStorage.removeItem('appet-pay-pending')}catch(e){}if(applyPaid(p))notify('Pagamento aprovado ✓',`${p.title} · ${money(p.total)}`,'carteira',6000)}}catch(e){}
+  if(n>=180)clearInterval(t)},10000)}
 /* ao voltar do banco / 3D Secure, ou num pagamento que ficou pendente */
 
 /* ---- vendedor recebe direto (Stripe Connect) ---- */
@@ -1554,7 +1558,7 @@ async function resumePayment(){
   if(!p||(ref&&p.ref!==ref))return;
   const d=await waitPaid(p.ref,ref?20:2);
   if(d&&d.status!=='pending'){localStorage.removeItem('appet-pay-pending');if(applyPaid(p))notify('Pagamento aprovado ✓',`${p.title} · ${money(p.total)}`,'carteira',6000)}
-  else if(ref)notify('Pagamento em processamento','Assim que o Stripe confirmar, o APPET aplica automaticamente.','carteira',6000);
+  else{if(ref)notify('Pagamento em processamento','Assim que o Stripe confirmar, o APPET aplica automaticamente.','carteira',6000);watchPending(p)}
 }
 
 /* =========================================================
