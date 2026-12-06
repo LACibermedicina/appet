@@ -4,9 +4,12 @@ import Stripe from 'stripe';
 const env = process.env;
 const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
 // Configuração de métodos de pagamento (cartão + Pix…) criada no painel. O ID muda entre teste e produção:
-// em produção, defina STRIPE_PAYMENT_METHOD_CONFIGURATION com o pmc_ do modo live.
-const PMC = env.STRIPE_PAYMENT_METHOD_CONFIGURATION
-  || (/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || '')) ? 'pmc_1UjgqVEMRMOTr0U4d2NKu3ko' : null);
+// em produção, defina STRIPE_PMC_LIVE com o pmc_ do modo live.
+// Cada modo tem o seu ID: STRIPE_PMC_TEST e STRIPE_PMC_LIVE. O app escolhe pelo tipo da chave secreta.
+const TEST_KEY = /^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || ''));
+const PMC = TEST_KEY
+  ? (env.STRIPE_PMC_TEST || 'pmc_1UjgqVEMRMOTr0U4d2NKu3ko')
+  : (env.STRIPE_PMC_LIVE || env.STRIPE_PAYMENT_METHOD_CONFIGURATION || null);
 
 export const PACKAGES = {
   p1: { name: '100 créditos', credits: 100, amount: 1990 },
