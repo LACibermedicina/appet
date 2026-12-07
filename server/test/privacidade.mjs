@@ -35,9 +35,10 @@ try {
   ok((await anon('GET', '/api/me/profile')).status === 401, 'sem login não lê perfil');
   ok((await anon('POST', '/api/ai/raw', { messages: [{ role: 'user', content: 'oi' }] })).status === 401, 'sem login não usa a IA');
 
-  ok((await A('POST', '/api/auth/register', { name: 'Ana', email: 'ana@teste.com', password: 'senha-forte-1' })).status === 200, 'Ana cria conta');
-  ok((await B('POST', '/api/auth/register', { name: 'Beto', email: 'beto@teste.com', password: 'senha-forte-2' })).status === 200, 'Beto cria conta');
-  ok((await B('POST', '/api/auth/register', { email: 'ana@teste.com', password: 'qualquer123' })).status === 409, 'e-mail duplicado é recusado');
+  ok((await A('POST', '/api/auth/register', { name: 'X', email: 'semtermos@teste.com', password: 'senha-forte-9' })).status === 400, 'sem aceitar os termos não cria conta');
+  ok((await A('POST', '/api/auth/register', { acceptTerms: true, name: 'Ana', email: 'ana@teste.com', password: 'senha-forte-1' })).status === 200, 'Ana cria conta');
+  ok((await B('POST', '/api/auth/register', { acceptTerms: true, name: 'Beto', email: 'beto@teste.com', password: 'senha-forte-2' })).status === 200, 'Beto cria conta');
+  ok((await B('POST', '/api/auth/register', { acceptTerms: true, email: 'ana@teste.com', password: 'qualquer123' })).status === 409, 'e-mail duplicado é recusado');
 
   await A('PUT', '/api/me/profile', { onboarded: true, tutor: 'Ana', pet: { name: 'Thor' }, chip: { has: true, num: '076099000123456' } });
   const fotoA = (await A('PUT', '/api/me/photo', { image: IMG })).data.photo;
@@ -95,7 +96,7 @@ try {
 
   // ---- públicos: amigos próximos e grupos ----
   const C = cliente();
-  await C('POST', '/api/auth/register', { name: 'Caio', email: 'caio@teste.com', password: 'senha-forte-3' });
+  await C('POST', '/api/auth/register', { acceptTerms: true, name: 'Caio', email: 'caio@teste.com', password: 'senha-forte-3' });
   const idB = (await B('GET', '/api/auth/me')).data.user.id, idC = (await C('GET', '/api/auth/me')).data.user.id;
   const busca = (await A('GET', '/api/users/search?q=beto')).data.users;
   ok(busca.length === 1 && busca[0].id === idB && !('email' in busca[0]), 'busca de tutores acha o Beto sem expor o e-mail');
@@ -194,6 +195,10 @@ try {
   ok((await anon('GET', '/api/health')).data.stripe === false, 'sem chaves, o Stripe aparece como não configurado');
   ok((await anon('GET', '/api/connect/status')).status === 401, 'recebimentos: precisa estar logado');
   ok((await B('GET', '/api/connect/status')).data.configured === false && (await B('POST', '/api/connect/onboard', { acceptTerms: true })).status === 503, 'recebimentos: sem chaves, avisa que não está configurado');
+  // ---- carteira no servidor ----
+  ok((await A('GET', '/api/me/wallet')).data.credits === 0, 'conta nova começa sem créditos (sem bônus fictício)');
+  ok((await A('POST', '/api/me/wallet/spend', { n: 30, reason: 'teste' })).status === 402, 'não dá para gastar créditos que não tem');
+  ok((await A('POST', '/api/me/wallet/spend', { n: -50 })).status === 400, 'valor negativo é recusado');
   await A('PUT', '/api/me/profile', { state: { xp: 77 } });
   const brd = (await A('GET', '/api/board')).data.board;
   ok(brd.some(x => x.xp === 77 && x.me) && !JSON.stringify(brd).includes('@'), 'placar mostra XP real sem e-mail');
@@ -225,6 +230,15 @@ try {
   await A('POST', `/api/lives/${lv.live.id}/end`);
   ok(!(await anon('GET', '/api/lives')).data.lives.length && (await C('POST', `/api/lives/${lv.live.id}/join`)).status === 404, 'live encerrada sai da lista e não aceita novos espectadores');
 
+  // ---- LGPD: baixar meus dados e excluir conta ----
+  const exp = await C('GET', '/api/me/export');
+  ok(exp.status === 200 && exp.data.conta?.email === 'caio@teste.com' && !JSON.stringify(exp.data).includes('"hash"') && !JSON.stringify(exp.data).includes('"salt"'), 'baixar meus dados traz a conta, sem senha');
+  ok((await anon('GET', '/api/me/export')).status === 401, 'ninguém baixa dados sem login');
+  ok((await C('DELETE', '/api/me', { password: 'errada' })).status === 401, 'excluir conta exige a senha');
+  ok((await C('DELETE', '/api/me', { password: 'senha-forte-3' })).status === 200, 'Caio exclui a própria conta');
+  ok((await C('GET', '/api/auth/me')).data.user === null, 'a sessão de quem excluiu a conta acaba');
+  ok((await C('POST', '/api/auth/login', { email: 'caio@teste.com', password: 'senha-forte-3' })).status === 401, 'conta excluída não entra mais');
+  ok(!JSON.stringify((await anon('GET', '/api/listings?type=sitter')).data).includes('Caio Sitter'), 'os cadastros de quem excluiu somem');
   ok((await A('GET', '/')).status === 200, 'o app (index.html) continua sendo servido');
 } catch (e) {
   console.error(e); falhas++;

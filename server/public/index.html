@@ -884,6 +884,15 @@ body.haswin #ambient,body.hasover #ambient{opacity:0;pointer-events:none;transfo
   .sellpay .grow{min-width:0}
 }
 @media (max-width:380px){#icons{grid-template-columns:repeat(3,1fr)}.dk.tab .tl{font-size:9.5px}}
+
+.list.card:empty::before,.grid:empty::before{content:"Ainda não há nada aqui. Seja o primeiro a cadastrar!";display:block;padding:18px;color:var(--ink3);text-align:center}
+.legalnote{font-size:11.5px;color:var(--ink3);line-height:1.45;margin-top:10px}
+.legalnote a{color:var(--violet)}
+.sl-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:14px;color:#fff;background:linear-gradient(160deg,#8b5cf6,#ff6fa8);font-size:13px}.sl-empty b{font-size:14px}
+.legaltop{background:#fff4e5;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;color:#8a4b00;margin-bottom:12px}
+#cookieBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:300;max-width:640px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(30,10,80,.25);padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:13px;animation:sheetUp .4s}#cookieBar a{color:var(--violet)}
+.homelegal{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--ink3);z-index:3}.homelegal a{color:inherit;margin:0 6px}
+body.indesk .homelegal{display:none}
 </style>
 </head>
 <body>
@@ -891,6 +900,7 @@ body.haswin #ambient,body.hasover #ambient{opacity:0;pointer-events:none;transfo
 
 <!-- HOME -->
 <section id="home">
+  <div class="homelegal">As informações do APPET são gerais e não substituem o veterinário. <a href="/termos.html" target="_blank">Termos de Uso</a>·<a href="/privacidade.html" target="_blank">Privacidade</a></div>
   <div id="decor" aria-hidden="true"></div>
   <div id="orbit"></div>
   <div id="pets"></div>
@@ -970,6 +980,8 @@ const S={
 };
 const PDEF=JSON.parse(JSON.stringify({onboarded:S.onboarded,tutor:S.tutor,pet:S.pet,goals:S.goals,time:S.time,story:S.story,photo:S.photo,withTutor:S.withTutor,bgPhoto:S.bgPhoto,bgTouched:S.bgTouched,lost:S.lost,chip:S.chip}));
 let SERVER=false,ME=null,FEED=[];
+/* exemplos (pessoas, anúncios, pets fictícios) só na demonstração offline; na versão online, nunca */
+const EX=()=>!SERVER;
 try{const sv=JSON.parse(localStorage.getItem('appet-profile')||'null');if(sv){['onboarded','tutor','goals','time','story','photo','withTutor','bgPhoto','bgTouched','lost'].forEach(k=>{if(sv[k]!==undefined)S[k]=sv[k]});Object.assign(S.pet,sv.pet||{});Object.assign(S.chip,sv.chip||{})}}catch(e){}
 let saveT=null;
 const profOut=()=>({onboarded:S.onboarded,tutor:S.tutor,pet:S.pet,goals:S.goals,time:S.time,story:S.story,withTutor:S.withTutor,bgPhoto:S.bgPhoto,bgTouched:S.bgTouched,lost:S.lost,chip:S.chip,petSex:S.petSex});
@@ -1429,7 +1441,8 @@ function resize(el){
   r.addEventListener('pointermove',e=>{if(!on)return;el.style.width=Math.max(340,ow+e.clientX-sx)+'px';el.style.height=Math.max(260,oh+e.clientY-sy)+'px'});
   r.addEventListener('pointerup',()=>on=false);
 }
-function rerender(id){const w=wins[id];if(!w)return;const b=$('.wb',w);const st=b.scrollTop;b.innerHTML=R[id]();B[id]&&B[id](b);b.scrollTop=st}
+const RV=id=>{const h=R[id]();const t=LEGAL[id];if(!t)return h;const note=`<p class="legalnote">${t} <a href="/termos.html" target="_blank">Termos</a></p>`;return id==='consulta'?`<div class="legaltop">${t}</div>`+h:h+note};
+function rerender(id){const w=wins[id];if(!w)return;const b=$('.wb',w);const st=b.scrollTop;b.innerHTML=RV(id);B[id]&&B[id](b);b.scrollTop=st}
 function refreshAll(){Object.keys(wins).forEach(id=>{if(id!=='interakao'&&id!=='poetia')rerender(id)});if(deskOn)renderDesk(new Set(S.active));updateBar()}
 
 /* ---------------- NOTIFY / XP ---------------- */
@@ -1484,7 +1497,7 @@ $('#mbPet').onclick=()=>openApp('dashboard');
 
 /* menus */
 const MENUS={
- appet:[[()=>SERVER?(ME?`Sair da conta (${ME.email})`:'Entrar na conta'):'Apagar meus dados deste aparelho',accountAction],'-',['Sobre o APPET',()=>notify('APPET','Protótipo interativo: dados e IA são simulados nesta versão.','dashboard',5000)],['Ficha do pet (foto, chip)…',()=>openApp('perfil')],['Refazer perfil guiado…',()=>{pendingPrompt={ids:[],text:''};openOnboarding([], '');}],'-',['Voltar à tela inicial',()=>location.reload()],['Reiniciar demonstração',()=>{try{localStorage.removeItem('appet-profile')}catch(e){};location.reload()}]],
+ appet:[[()=>SERVER?(ME?`Sair da conta (${ME.email})`:'Entrar na conta'):'Apagar meus dados deste aparelho',accountAction],'-',['Sobre o APPET',()=>notify('APPET','Plataforma para tutores de pets. Informações gerais e respostas de IA não substituem o veterinário. Toque para ler os Termos.','dashboard',6000)],['🔒 Privacidade e meus dados',()=>openPrivacy()],['📄 Termos de Uso',()=>window.open('/termos.html','_blank')],['🛡️ Política de Privacidade',()=>window.open('/privacidade.html','_blank')],['Ficha do pet (foto, chip)…',()=>openApp('perfil')],['Refazer perfil guiado…',()=>{pendingPrompt={ids:[],text:''};openOnboarding([], '');}],'-',['Voltar à tela inicial',()=>location.reload()],['Reiniciar demonstração',()=>{try{localStorage.removeItem('appet-profile')}catch(e){};location.reload()}]],
  arquivo:[['Nova busca…',openSpot,'⌘K'],['Amigos próximos e grupos…',()=>openCircles()],['Novo story',()=>openApp('reels')],['Registrar treino',()=>openApp('adestra')]],
  janela:[['Minimizar todas',()=>Object.values(wins).forEach(w=>w.style.display='none')],['Fechar todas',()=>Object.keys(wins).forEach(closeApp)],'-',...ORDER.map(id=>[APPS[id].e+'  '+APPS[id].n,()=>openApp(id)])],
  ajuda:[['🧭 Guia passo a passo: onde encontro…?',()=>askGuide()],['Tour geral do APPET',()=>startGuide([],'')],['Reorganizar quadros do fundo',()=>resetWidgets()],['Como funciona o InterAKão',()=>openApp('interakao')],['Atalhos: ⌘K busca, duplo clique amplia janela',()=>{}]]
@@ -1559,6 +1572,78 @@ function stopAppStuff(id){if(id==='lives'&&LIVES.cur)endLive(true);if(id==='poet
    APP RENDERERS (R) & BINDERS (B)
    ========================================================= */
 const R={},B={};
+/* =========================================================
+   LGPD, termos e carteira no servidor
+   ========================================================= */
+const TERMS_VERSION='2026-12-07';
+/* saldo de créditos: vale o do servidor */
+async function syncWallet(){if(!(SERVER&&ME))return;try{const d=await api('/me/wallet');S.credits=d.credits;S.tx=(d.ledger||[]).map(l=>({d:String(l.at).slice(0,10),t:l.reason,v:l.n,k:'cr'}));updateBar();refreshPay()}catch(e){}}
+/* aceite dos termos (contas antigas ou versão nova) */
+function ensureTerms(){
+  if(!(SERVER&&ME)||(ME.terms&&ME.terms.version===TERMS_VERSION)||$('#termsGate'))return;
+  const w=document.createElement('div');w.className='modalwrap';w.id='termsGate';document.body.appendChild(w);
+  w.innerHTML=`<div class="modal" style="width:min(460px,100%)"><h2>Atualizamos os termos 📄</h2><p class="m">Para continuar usando o APPET, leia e aceite os documentos abaixo.</p>
+    <label class="row" style="gap:8px;align-items:flex-start;font-size:14px;margin:12px 0"><input type="checkbox" id="tgC" style="margin-top:3px"><span>Li e aceito os <a href="/termos.html" target="_blank">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank">Política de Privacidade</a>. Entendo que as informações e respostas de IA do APPET são gerais e não substituem o veterinário.</span></label>
+    <div class="mact"><button class="btn g" id="tgOut">Sair da conta</button><button class="btn p" id="tgOk" disabled>Aceitar e continuar</button></div></div>`;
+  $('#tgC',w).onchange=e=>{$('#tgOk',w).disabled=!e.target.checked};
+  $('#tgOut',w).onclick=()=>accountAction();
+  $('#tgOk',w).onclick=async()=>{try{const d=await api('/me/terms',{method:'POST',body:{accept:true}});ME.terms=d.terms;w.remove()}catch(e){notify('Não foi possível',e.message,'perfil',4000)}};
+}
+/* central de privacidade (art. 18 da LGPD) */
+function openPrivacy(){
+  const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
+  const logged=SERVER&&ME;
+  w.innerHTML=`<div class="modal" style="width:min(520px,100%)"><div class="between"><h2>🔒 Privacidade e meus dados</h2><button class="btn g sm" id="pvX">✕</button></div>
+    <p class="m">Você controla seus dados. Seu e-mail nunca aparece para outros usuários, e só é visto o que você publica para a comunidade.</p>
+    <div class="list card">
+      <div class="li"><span>📄</span><div class="grow"><b>Termos de Uso e Política de Privacidade</b><div class="mut">${logged&&ME.terms?'Aceitos em '+new Date(ME.terms.at).toLocaleDateString('pt-BR'):'Leia como tratamos seus dados'}</div></div><a class="btn s sm" href="/privacidade.html" target="_blank">Abrir</a></div>
+      ${logged?`<div class="li"><span>⬇️</span><div class="grow"><b>Baixar meus dados</b><div class="mut">Arquivo com tudo o que o APPET guarda sobre você (portabilidade)</div></div><a class="btn s sm" href="/api/me/export" download>Baixar</a></div>`:''}
+      <div class="li"><span>🙂</span><div class="grow"><b>Humor do dia</b><div class="mut">${Object.keys(S.moods||{}).length} registros. É opcional.</div></div><button class="btn s sm" id="pvMood">Apagar</button></div>
+      <div class="li"><span>📍</span><div class="grow"><b>Localização</b><div class="mut">Usada só quando você toca em “Usar minha localização”, arredondada em ~1 km.</div></div><button class="btn s sm" id="pvLoc">Esquecer</button></div>
+      <div class="li"><span>📱</span><div class="grow"><b>Dados deste aparelho</b><div class="mut">Preferências e posição dos quadros guardadas no navegador</div></div><button class="btn s sm" id="pvLocal">Limpar</button></div>
+      ${logged?`<div class="li"><span>🗑️</span><div class="grow"><b style="color:#c0392b">Excluir minha conta</b><div class="mut">Apaga conta, pet, publicações, fotos e cadastros. Registros de pagamento ficam anonimizados pelo prazo legal.</div></div><button class="btn sm" style="background:#ffe5e5;color:#c0392b" id="pvDel">Excluir</button></div>`:''}
+    </div>
+    <p class="legalnote">Dúvidas ou pedidos sobre dados pessoais: fale com o Encarregado pelo e-mail informado na <a href="/privacidade.html" target="_blank">Política de Privacidade</a>. Você também pode reclamar à ANPD.</p></div>`;
+  $('#pvX',w).onclick=()=>w.remove();
+  $('#pvMood',w).onclick=()=>{S.moods={};saveProfile();renderAmbient&&renderAmbient();w.remove();notify('Humores apagados','O histórico de humor foi removido.','perfil',3000)};
+  $('#pvLoc',w).onclick=()=>{SIT.pos=null;SIT.list=null;notify('Localização esquecida','O APPET não guarda sua localização.','perfil',3000)};
+  $('#pvLocal',w).onclick=()=>{try{['appet-wpos','appet-loop','appet-loop-pos','appet-pay-pending','appet-consent'].forEach(k=>localStorage.removeItem(k));if(!SERVER)localStorage.removeItem('appet-profile')}catch(e){}WPOS={};notify('Aparelho limpo','Preferências locais removidas.','perfil',3000)};
+  const del=$('#pvDel',w);if(del)del.onclick=()=>{w.remove();deleteAccount()};
+}
+function deleteAccount(){
+  const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
+  w.innerHTML=`<div class="modal" style="width:min(440px,100%)"><h2 style="color:#c0392b">Excluir conta</h2><p class="m">Esta ação não pode ser desfeita. Sua conta, o perfil do pet, publicações, fotos, cadastros e créditos serão apagados. Se quiser, <a href="/api/me/export" download>baixe seus dados</a> antes.</p>
+    <form id="dlF"><div class="f"><label>Confirme com sua senha</label><input id="dlP" type="password" autocomplete="current-password" required></div>
+    <div class="mact"><button type="button" class="btn g" id="dlX">Cancelar</button><button class="btn" style="background:#c0392b;color:#fff">Excluir definitivamente</button></div></form></div>`;
+  $('#dlX',w).onclick=()=>w.remove();
+  $('#dlF',w).onsubmit=async e=>{e.preventDefault();const b=$('button[style*="c0392b"]',w);b.disabled=true;b.textContent='Excluindo…';
+    try{await api('/me',{method:'DELETE',body:{password:$('#dlP',w).value}});
+      try{['appet-profile','appet-loop','appet-loop-pos','appet-wpos','appet-pay-pending'].forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(_){}
+      w.innerHTML='<div class="modal" style="text-align:center"><div style="font-size:48px">👋</div><h2>Conta excluída</h2><p class="m">Seus dados foram apagados. Obrigado por ter usado o APPET.</p></div>';setTimeout(()=>location.href='/',2500)}
+    catch(err){b.disabled=false;b.textContent='Excluir definitivamente';notify('Não foi possível excluir',err.message,'perfil',4000)}};
+}
+/* aviso de armazenamento (1ª visita) */
+function storageNotice(){try{if(localStorage.getItem('appet-consent'))return}catch(e){return}
+  const n=document.createElement('div');n.id='cookieBar';n.innerHTML=`<span>🍪 Usamos só o essencial: um cookie para manter você conectado e preferências no seu aparelho. Sem anúncios nem rastreadores. <a href="/privacidade.html" target="_blank">Privacidade</a> · <a href="/termos.html" target="_blank">Termos</a></span><button class="btn p sm">Entendi</button>`;
+  document.body.appendChild(n);$('button',n).onclick=()=>{try{localStorage.setItem('appet-consent',new Date().toISOString())}catch(e){}n.remove()}}
+/* avisos curtos por área */
+setTimeout(storageNotice,1500);
+const LEGAL={
+  consulta:'⚠️ Orientação geral por IA: pode errar e não substitui consulta veterinária. Em emergência, procure um veterinário imediatamente.',
+  saude:'Lembretes baseados no que você informa. Confirme vacinas e doses com o seu veterinário.',
+  adestra:'Dicas gerais de treino. Para agressividade ou medo intenso, procure um profissional.',
+  servicos:'O APPET aproxima tutores e profissionais, mas não presta nem garante os serviços. Confira registro (ex.: CRMV) e combine os detalhes direto com o profissional.',
+  sitters:'Petsitters são usuários independentes. Confira referências e combine tudo por escrito. O APPET não presta nem garante o serviço.',
+  petsurf:'Anfitriões são usuários independentes. Combine rotina, despesas e responsabilidades antes da estadia.',
+  anjo:'A guarda compartilhada é um acordo entre os tutores. Recomendamos combinar por escrito alimentação, despesas veterinárias e responsabilidades.',
+  adocao:'Doação é sempre gratuita: é proibido vender animais. Quem doa responde pelas informações; quem adota assume a guarda responsável (Lei 9.605/98).',
+  brecho:'O vendedor responde pela descrição e entrega do item. Pagamentos processados pela Stripe.',
+  match:'Encontros são combinados entre os tutores. Prefira lugares públicos e confira a vacinação dos pets.',
+  eventos:'Eventos são organizados pelos próprios usuários, que respondem por eles.',
+  lives:'Respeite os animais e as pessoas. Lives com maus-tratos ou conteúdo impróprio são removidas.',
+  rotina:'Quantidades de ração são as informadas por você. Siga a orientação do veterinário e da embalagem.',
+};
+
 const MOB=matchMedia('(max-width:760px)');const isMob=()=>MOB.matches;
 MOB.addEventListener?.('change',()=>{if(deskOn){WPOS_APPLY();renderDesk(new Set(S.active))}});
 /* =========================================================
@@ -1576,7 +1661,7 @@ const PAY_APPEAR={theme:'stripe',labels:'auto',inputs:'spaced',variables:{border
 function applyPaid(p){
   S.paidRefs=S.paidRefs||[];if(S.paidRefs.includes(p.ref))return false;S.paidRefs.unshift(p.ref);S.paidRefs=S.paidRefs.slice(0,50);
   S.tx.unshift({d:ago(0),t:p.title,v:p.total,k:'brl',m:'stripe',ref:p.ref});
-  if(p.kind==='credits'){S.credits+=p.credits;S.tx.unshift({d:ago(0),t:`Compra de ${p.credits} créditos`,v:p.credits,k:'cr'});addXP(5,`+${p.credits} créditos na carteira`)}
+  if(p.kind==='credits'){if(SERVER&&ME){syncWallet()}else{S.credits+=p.credits;S.tx.unshift({d:ago(0),t:`Compra de ${p.credits} créditos`,v:p.credits,k:'cr'})}addXP(5,`+${p.credits} créditos na carteira`)}
   if(p.kind==='ad'){if(p.adId==='a2')S.proAd=true;if(p.adId==='a1'){const ad=S.myAds.find(x=>!x.hl);if(ad)ad.hl=true}notify('Anúncio ativado 📣',p.title+' já está no ar.','carteira')}
   if(p.kind==='brecho'){S.orders.unshift({...p.order,ref:p.ref,d:ago(0),st:'Pago · a caminho'});contract({kind:'order',title:p.order.t,with:p.order.s,when:'',price:p.order.p,emoji:'📦',listingId:p.listingId});mkTab='orders'}
   saveProfile();refreshPay();return true;
@@ -2208,7 +2293,7 @@ R.academia=()=>{
   const badges=TRAILS.map(t=>({t,on:!!S.trails[t.id+'_q']}));
   const meRow={n:(S.tutor||'Você')+(S.pet.name?' & '+S.pet.name:''),x:S.xp,e:S.pet.emoji,me:1};
   const others=(BOARD||[]).filter(r=>!r.me).map(r=>({n:r.name+(r.petName?' & '+r.petName:''),x:r.xp,e:r.petEmoji||'🐶'}));
-  const exampleB=!others.length;
+  const exampleB=!others.length&&EX();
   const board=[meRow,...(exampleB?[{n:'Marina & Mel',x:1320,e:'🐩',ex:1},{n:'Rafa & Paçoca',x:980,e:'🐕',ex:1},{n:'Bia & Luna',x:610,e:'🐩',ex:1}]:others)].sort((a,b)=>b.x-a.x);
   return `<div class="between" style="flex-wrap:wrap;margin-bottom:14px"><div><div class="h">Centro de treinamento do tutor</div><div class="mut">Recomendações com base nos seus objetivos, no perfil do ${S.pet.name} e nos seus ${S.time} min/dia</div></div><span class="lvl" style="font-size:13px;padding:5px 11px">Nv ${lvl()} · ${S.xp} XP</span></div>
    <div class="grid">${list.map(t=>`<div class="trail" style="background:${t.g}" data-t="${t.id}">${rec(t)?'<span class="tag">PARA VOCÊ</span>':''}<div class="e">${t.e}</div><h5>${t.t}</h5><div style="font-size:12px;opacity:.9;margin-bottom:12px">${t.L.length} aulas · ~${t.L.length*3} min</div><div class="bar"><i style="width:${tp(t.id)/t.L.length*100}%"></i></div></div>`).join('')}</div>
@@ -2261,12 +2346,12 @@ R.interakao=()=>`<div class="ia">
      <div class="card" style="margin-top:12px;padding:12px"><b style="font-size:13px">💡 O que fazer</b><p class="mut" style="margin-top:4px">${BARK[iaRes.k].tip}</p></div>
      ${iaRes.src?`<p class="mut" style="margin-top:8px;font-size:11px">Áudio analisado: ${iaRes.src}</p>`:''}</div>`:''}
   </div>
-  <div class="card" style="display:flex;flex-direction:column"><div class="between"><h4 style="margin:0">💬 Canal entre pets</h4><span class="pill b">pets de exemplo</span></div>
-   <p class="mut" style="margin:6px 0 10px">Cada som traduzido vira mensagem para os amigos do ${S.pet.name}. A resposta deles chega traduzida também.</p>
+  <div class="card" style="display:flex;flex-direction:column"><div class="between"><h4 style="margin:0">${EX()?"💬 Canal entre pets":"📓 Diário de sons"}</h4>${EX()?'<span class="pill b">pets de exemplo</span>':""}</div>
+   <p class="mut" style="margin:6px 0 10px">${EX()?`Cada som traduzido vira mensagem para os amigos do ${S.pet.name}. A resposta deles chega traduzida também.`:`Cada som traduzido do ${esc(S.pet.name||"seu pet")} fica guardado aqui.`}</p>
    <div class="chat" id="chat">${S.chat.map(m=>`<div class="msg ${m.me?'me':''}"><span class="pa">${m.pet}</span><div class="bub"><small>${m.from}${m.type?' · '+BARK[m.type].emo:''}</small>${m.txt}</div></div>`).join('')}</div>
-   <form id="tutorMsg" class="row" style="margin-top:auto;padding-top:10px"><input placeholder="Escreva para os tutores…" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;background:#faf9ff;outline:0"><button class="btn p sm">Enviar</button></form>
+   <form id="tutorMsg" class="row" style="margin-top:auto;padding-top:10px;${EX()?"":"display:none"}"><input placeholder="Escreva para os tutores…" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;background:#faf9ff;outline:0"><button class="btn p sm">Enviar</button></form>
   </div></div>
-  <p class="mut" style="margin-top:12px;font-size:11px;text-align:center">Protótipo: a tradução usa um modelo de IA simulado que lê duração, intensidade e tom do som. Sons de exemplo são sintetizados.</p>`;
+  <p class="mut" style="margin-top:12px;font-size:11px;text-align:center">A tradução é uma interpretação lúdica feita por IA a partir da duração, intensidade e tom do som, para entretenimento. Não é avaliação veterinária nem comportamental. <a href="/termos.html" target="_blank">Termos</a></p>`;
 function drawWave(cv,data,prog=1,anim){
   const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);const n=90,bw=W/n;
   const gr=c.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#ff6fa8');gr.addColorStop(1,'#8b5cf6');
@@ -2284,7 +2369,7 @@ function analyzeSample(k,durMs,src,feat){
       S.chat.push({from:S.pet.name,pet:S.pet.emoji,txt:iaRes.ph,type:k,me:1});
       rerender('interakao');const cv2=$('#wave');if(cv2)drawWave(cv2,shape,1);
       setTimeout(()=>{const ch=$('#chat');if(!ch)return;ch.insertAdjacentHTML('beforeend','<div class="msg" id="tpg"><span class="pa">🐩</span><div class="bub"><span class="typing"><i></i><i></i><i></i></span></div></div>');ch.scrollTop=1e6;
-        setTimeout(()=>{S.chat.push({from:'Luna (pet de exemplo)',pet:'🐩',txt:pick(LUNA[k]),type:k==='aviso'?'brincar':k});if(wins.interakao){rerender('interakao');const c3=$('#wave');if(c3)drawWave(c3,shape,1)}const ch2=$('#chat');if(ch2)ch2.scrollTop=1e6},1400)},700);
+        if(EX())setTimeout(()=>{S.chat.push({from:'Luna (pet de exemplo)',pet:'🐩',txt:pick(LUNA[k]),type:k==='aviso'?'brincar':k});if(wins.interakao){rerender('interakao');const c3=$('#wave');if(c3)drawWave(c3,shape,1)}const ch2=$('#chat');if(ch2)ch2.scrollTop=1e6},1400)},700);
       if(!S.iaFirst){S.iaFirst=1;addXP(10,'Primeira tradução no InterAKão!')}
     },1100)};
 }
@@ -2323,7 +2408,7 @@ B.interakao=b=>{
     }catch(e){$('#iaMsg',b).textContent='Microfone indisponível nesta prévia. Envie um arquivo de áudio ou toque num som de exemplo.'}
   };
   $('#tutorMsg',b).onsubmit=e=>{e.preventDefault();const i=$('input',e.target);const v=i.value.trim();if(!v)return;S.chat.push({from:S.tutor||'Você',pet:'🧑',txt:v,me:1});rerender('interakao');
-    setTimeout(()=>{S.chat.push({from:'Bia (tutora da Luna)',pet:'👩',txt:pick(['Combinado! 😄','Hahaha a Luna adorou','Bora marcar no parque?'])});if(wins.interakao)rerender('interakao')},1300)};
+    if(EX())setTimeout(()=>{S.chat.push({from:'Bia (tutora da Luna)',pet:'👩',txt:pick(['Combinado! 😄','Hahaha a Luna adorou','Bora marcar no parque?'])});if(wins.interakao)rerender('interakao')},1300)};
 };
 
 /* ---- PETREELS ---- */
@@ -2610,7 +2695,7 @@ function bindFilm(b){
 }
 function filmList(){
   const q=norm(reelQ);const demo=DEMOREELS.filter(p=>!q||norm(p.text+' '+p.petName).includes(q));
-  return [...COMM.reels,...(COMM.reels.length?[]:demo)];
+  return [...COMM.reels,...(COMM.reels.length||!EX()?[]:demo)];
 }
 function openProjector(id){
   const host=wins.reels;if(!host)return;const list=filmList();let k=Math.max(0,list.findIndex(p=>p.id===id));
@@ -2668,12 +2753,12 @@ function reelCard(p){
 R.reels=()=>{
   const q=norm(reelQ);
   const demo=DEMOREELS.filter(p=>!q||norm(p.text+' '+p.petName).includes(q));
-  const lista=reelTab==='meus'?MYREELS:[...COMM.reels,...(COMM.reels.length?[]:demo)];
+  const lista=reelTab==='meus'?MYREELS:[...COMM.reels,...(COMM.reels.length||!EX()?[]:demo)];
   return `<div class="stories">
   <label class="story add" style="cursor:pointer"><div class="rg"><div>＋</div></div>Seu story<input type="file" accept="image/*,video/*" id="stFile" hidden></label>
   ${S.stories.map((s,i)=>`<button class="story ${s.vis==='close'?'closef':''}" data-my="${i}" title="${AUD[s.vis||'public'].n}"><div class="rg"><div style="background-image:url(${s.mediaType==='video'?'':s.url})">${s.mediaType==='video'?'🎬':''}</div></div>${AUD[s.vis||'public'].e} ${esc(S.pet.name||'Você')}</button>`).join('')}
   ${COMM.stories.map((s,i)=>`<button class="story ${s.visibility==='close'?'closef':''}" data-cst="${i}" title="${s.visibility==='close'?'Amigos próximos':s.visibility==='group'?'Grupo':'Da comunidade'}"><div class="rg"><div style="background-image:url(${s.mediaType==='video'?'':s.url})">${s.mediaType==='video'?'🎬':''}</div></div>${esc(s.petName||'Pet')}</button>`).join('')}
-  ${(COMM.stories.length?[]:STORIES).map((s,i)=>`<button class="story ${s.seen?'seen':''}" data-st="${i}" title="Exemplo"><div class="rg"><div>${s.e}</div></div>${s.n}</button>`).join('')}</div>
+  ${(COMM.stories.length||!EX()?[]:STORIES).map((s,i)=>`<button class="story ${s.seen?'seen':''}" data-st="${i}" title="Exemplo"><div class="rg"><div>${s.e}</div></div>${s.n}</button>`).join('')}</div>
   <div class="sec">📚 Biblioteca de aventuras e metas do ${esc(S.pet.name||'seu pet')}</div>
   <div class="stories">${HL.map((h,i)=>`<button class="story" data-hl="${i}"><div class="rg" style="background:linear-gradient(135deg,#efe8ff,#e3f4ff)"><div>${h.e}</div></div>${h.n}</button>`).join('')}</div>
   <div class="between" style="flex-wrap:wrap;margin:16px 0 12px;gap:10px"><div class="tabs" style="margin:0"><button data-rt="comunidade" class="${reelTab==='comunidade'?'on':''}">🌎 Comunidade</button><button data-rt="meus" class="${reelTab==='meus'?'on':''}">👤 Meus reels (${MYREELS.length})</button><button data-rt="ranking" class="${reelTab==='ranking'?'on':''}">🏆 Ranking</button></div>
@@ -2770,7 +2855,7 @@ const EV_FIELDS=[{k:'name',label:'Nome do evento',req:1},{k:'kind',label:'Tipo',
 const EVC={Encontro:'#2ed8a3',Comunidade:'#ffd93d',Educação:'#ff6b6b',Esporte:'#3fa9ff','Bem-estar':'#8b5cf6'};
 function evList(){
   const real=REAL.event.filter(l=>!l.data.date||daysTo(l.data.date)>=0).map(l=>({real:true,id:l.id,n:l.data.name,e:'📍',d:l.data.date,h:l.data.time||'',w:l.data.place||'',p:l.data.price||'Grátis',c:EVC[l.data.kind]||'#8b5cf6',k:l.data.kind||'Encontro',mine:l.mine,by:l.owner?.name}));
-  return real.length?real:EVS.map(e=>({...e,example:true}));
+  return real.length||!EX()?real:EVS.map(e=>({...e,example:true}));
 }
 R.eventos=()=>{const L=evList();return `<div class="between" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="on">Próximos eventos</button></div><button class="btn s sm" id="newEv">＋ Criar evento</button></div>
   ${L[0]?.example?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há eventos criados por tutores. Abaixo, exemplos.</p>':''}
@@ -2804,6 +2889,7 @@ const PRODS=[
 ];
 let shopTab='para',cartOpen=false;
 R.loja=()=>{
+  if(!EX())return `<div class="card emptyhero"><div class="eh">🛍️</div><b>Loja em breve</b><p class="mut">Estamos selecionando produtos e parceiros. Enquanto isso, veja itens novos e usados de outros tutores no Brechó.</p><button class="btn p" data-open="brecho">Abrir o Brechó</button></div>`;
   const list=shopTab==='promo'?PRODS.filter(p=>p.o):shopTab==='para'?PRODS.filter(p=>p.t.some(x=>S.goals.includes(x))).concat(PRODS.filter(p=>!p.t.some(x=>S.goals.includes(x)))).slice(0,8):PRODS;
   const tot=S.cart.reduce((s,id)=>{const p=PRODS.find(x=>x.id===id);return s+(p.o||p.p)},0);
   return `<div class="flash"><div><b style="font-size:16px">⚡ Promoção relâmpago</b><div style="font-size:13px;opacity:.9">Peitoral antipuxão e bolinha com até 28% off</div></div><span class="cd" id="flashCd">--:--:--</span></div>
@@ -2815,6 +2901,7 @@ R.loja=()=>{
 };
 let flashIv;
 B.loja=b=>{
+  if(!EX()){$$("[data-open]",b).forEach(x=>x.onclick=()=>openApp(x.dataset.open));return}
   $$('[data-tab]',b).forEach(x=>x.onclick=()=>{shopTab=x.dataset.tab;rerender('loja')});
   $$('[data-add]',b).forEach(x=>x.onclick=()=>{const id=+x.dataset.add;if(!S.cart.includes(id)){S.cart.push(id);rerender('loja');if(wins.dashboard)rerender('dashboard')}else{cartOpen=true;rerender('loja')}});
   $('#cartBtn',b).onclick=()=>{cartOpen=!cartOpen;rerender('loja')};
@@ -2879,7 +2966,7 @@ let proTab='banho',bookOpen=null,bookSlot=null;
 function proList(){
   const kind=PRO_KINDS.find(k=>k[0]===proTab);
   const real=REAL.pro.filter(l=>l.data.kind===proTab).map(l=>({real:true,id:l.id,n:l.data.name,w:l.data.desc||'',k:l.data.area||'',p:l.data.price||'',e:kind[2],s:kind[3],mine:l.mine}));
-  return real.length?real:(PROS[proTab]||[]).map(p=>({...p,example:true}));
+  return real.length||!EX()?real:(PROS[proTab]||[]).map(p=>({...p,example:true}));
 }
 R.servicos=()=>{const list=proList();const mineSvc=(S.services||[]).filter(x=>x.status!=='cancelado');
   return `<div class="between" style="flex-wrap:wrap;margin-bottom:10px"><div class="tabs" style="margin:0">${PRO_KINDS.map(([k,l])=>`<button data-pt="${k}" class="${proTab===k?'on':''}">${l}</button>`).join('')}</div><button class="btn s sm" id="beProBtn">＋ Sou profissional</button></div>
@@ -2906,7 +2993,7 @@ let hostF='all',stayOpen=null;
 const HOST_FIELDS=[{k:'name',label:'Como você quer aparecer',req:1,ph:'Ex.: Camila e o Bento'},{k:'desc',label:'Sobre a sua casa e rotina',type:'textarea',ph:'Quintal? Outros pets? Home office?'},{k:'mode',label:'Forma',type:'select',opts:[['gratis','Grátis'],['contrib','Contribuição'],['troca','Troca de favores']]},{k:'price',label:'Valor (se houver)',ph:'Ex.: R$ 40/dia'},{k:'area',label:'Bairro / cidade'}];
 function hostList(){
   const real=REAL.host.map(l=>({real:true,id:l.id,n:l.data.name,e:'🏡',d:l.data.desc||'',t:l.data.mode||'gratis',v:l.data.price||'',k:l.data.area||'',tags:[],mine:l.mine}));
-  return real.length?real:HOSTS.map(h=>({...h,example:true}));
+  return real.length||!EX()?real:HOSTS.map(h=>({...h,example:true}));
 }
 R.petsurf=()=>{const list=hostList().filter(h=>hostF==='all'||h.t===hostF);const mineHost=REAL.host.find(l=>l.mine);
   return `<div class="hero" style="background:linear-gradient(120deg,#3fa9ff,#74ebd5);margin-bottom:12px"><div style="font-size:20px;font-weight:800">Couchsurfing para pets 🏡</div><div style="opacity:.92;font-size:14px;margin-top:4px">Tutores que cuidam dos pets uns dos outros: de graça, por contribuição ou em troca de favores.</div>
@@ -2940,7 +3027,7 @@ const ADOPT_FIELDS=[{k:'petName',label:'Nome do pet',req:1},{k:'species',label:'
  {k:'vaccinated',label:'Vacinado?',type:'select',opts:[['sim','Sim'],['nao','Não'],['parcial','Em andamento']]},{k:'neutered',label:'Castrado?',type:'select',opts:[['sim','Sim'],['nao','Não']]},
  {k:'area',label:'Bairro / cidade',req:1},{k:'desc',label:'Conte sobre o pet e o motivo da doação',type:'textarea',ph:'Temperamento, cuidados, por que está para adoção…'}];
 let adTab='ver',adSp='todos',adOpen=null;
-const adoptList=()=>{const r=REAL.adopt.map(l=>({...l,real:true}));return r.length?r:ADOPT_EX};
+const adoptList=()=>{const r=REAL.adopt.map(l=>({...l,real:true}));return r.length||!EX()?r:ADOPT_EX};
 const svcStatus=st=>`<span class="pill ${st==='aprovado'||st==='confirmado'?'ok':st==='recusado'||st==='cancelado'?'bad':'warn'}">${st}</span>`;
 R.adocao=()=>{
   const L=adoptList().filter(l=>adSp==='todos'||l.data.species===adSp);const ex=L[0]?.example;
@@ -2993,7 +3080,7 @@ const ANGEL_FIELDS=[{k:'petName',label:'Nome do pet',req:1},{k:'desc',label:'Por
  {k:'cycleDays',label:'Ciclo',q:'Quantos dias o pet fica em cada casa?',type:'number',unit:'dias',presets:[3,7,14,30],ph:'7',min:1},{k:'start',label:'Início',q:'Quando começa o rodízio?',type:'when',presets:[['Amanhã',ahead(1)],['Em 1 semana',ahead(7)],['Dia 1º',(()=>{const d=new Date();d.setMonth(d.getMonth()+1,1);return d.toISOString().slice(0,10)})()]]},{k:'maxGuardians',label:'Casas',q:'Quantas casas no total, contando a sua?',type:'number',unit:'casas',presets:[2,3,4],ph:'3',min:2},
  {k:'area',label:'Bairro / cidade',req:1},{k:'rules',label:'Combinados',type:'textarea',ph:'Alimentação, passeios, remédios, veterinário de confiança…'}];
 let anjoOpen=null;
-const angelList=()=>{const r=REAL.angel.map(l=>({...l,real:true}));return r.length?r:ANGEL_EX};
+const angelList=()=>{const r=REAL.angel.map(l=>({...l,real:true}));return r.length||!EX()?r:ANGEL_EX};
 function rotation(l,n=6){
   const order=[{name:(l.owner?.name||'Tutor')+' (principal)'},...(l.guardians||[])];const days=+l.data.cycleDays||7;
   const start=new Date((l.data.start||ago(0))+'T12:00');const t0=Math.floor((now()-start)/DAY/days);
@@ -3042,7 +3129,7 @@ async function findSitters(){SIT.loading=true;rerender('sitters');
 function locateMe(){if(!navigator.geolocation){SIT.err='Seu navegador não informa a localização. Busque pelo bairro.';rerender('sitters');return}
   SIT.loading=true;SIT.err='';rerender('sitters');
   navigator.geolocation.getCurrentPosition(p=>{SIT.pos={lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)};findSitters()},()=>{SIT.loading=false;SIT.err='Não foi possível obter a localização. Busque pelo bairro.';rerender('sitters')},{timeout:10000,maximumAge:600000})}
-R.sitters=()=>{const real=SIT.list??REAL.sitter;const L=real.length?real:(SIT.q?[]:SITTER_EX);const mine=REAL.sitter.find(l=>l.mine);
+R.sitters=()=>{const real=SIT.list??REAL.sitter;const L=real.length||!EX()?real:(SIT.q?[]:SITTER_EX);const mine=REAL.sitter.find(l=>l.mine);
   return `<div class="hero" style="background:linear-gradient(120deg,#2ed8a3,#3fa9ff);margin-bottom:12px"><div style="font-size:20px;font-weight:800">Petsitters perto de você 📍</div><div style="opacity:.92;font-size:14px;margin-top:4px">Quem cuida do seu pet em casa: visitas, passeios, pernoite e medicação.</div>
    <form id="sitF" class="row" style="margin-top:12px;flex-wrap:wrap;position:relative;z-index:3"><button type="button" class="btn sm" style="background:#fff;color:#0a8f6a" id="sitLoc">📍 Usar minha localização</button><input id="sitQ" value="${esc(SIT.q)}" placeholder="ou digite o bairro / cidade" style="flex:1;min-width:180px;border:0;border-radius:12px;padding:9px 12px"><button class="btn sm" style="background:rgba(255,255,255,.3);color:#fff">Buscar</button></form></div>
   <div class="between" style="margin-bottom:8px"><span class="mut">${SIT.loading?'Procurando…':SIT.pos?'Ordenado pela distância de você':SIT.q?'Resultados para “'+esc(SIT.q)+'”':'Petsitters cadastrados'}</span><button class="btn s sm" id="sitMe">${mine?'✓ Você é petsitter · remover':'＋ Quero ser petsitter'}</button></div>
@@ -3221,7 +3308,7 @@ function petContext(){
 /* =========================================================
    CRÉDITOS & CHECKOUT (link de pagamento)
    ========================================================= */
-Object.assign(S,{proAd:false,paidRefs:[],credits:120,tx:[{d:ago(0),t:'Bônus de boas-vindas',v:+120,k:'cr'}],myAds:[],orders:[],consults:[],proAd:false});
+Object.assign(S,{proAd:false,paidRefs:[],credits:0,tx:[],myAds:[],orders:[],consults:[],proAd:false});
 const PKGS=[{id:'p1',cr:100,b:0,p:19.9},{id:'p2',cr:300,b:30,p:49.9,best:1},{id:'p3',cr:800,b:120,p:119.9}];
 const ADPKGS=[
  {id:'a1',n:'Destaque no Brechó',e:'🏷️',d:'Seu item no topo e com selo por 7 dias',cr:30,p:9.9},
@@ -3230,8 +3317,11 @@ const ADPKGS=[
 ];
 const COSTS={video:80,boost:30};
 function spend(n,why){
+  if(SERVER&&!ME){needLogin(()=>{});return false}
   if(S.credits<n){notify('Créditos insuficientes',`Você precisa de ${n} créditos e tem ${S.credits}. Compre um pacote na Carteira.`,'carteira',5000);walletTab='cred';openApp('carteira');rerender('carteira');return false}
-  S.credits-=n;S.tx.unshift({d:ago(0),t:why,v:-n,k:'cr'});updateBar();refreshPay();return true;
+  S.credits-=n;S.tx.unshift({d:ago(0),t:why,v:-n,k:'cr'});updateBar();refreshPay();
+  if(SERVER&&ME)api('/me/wallet/spend',{method:'POST',body:{n,reason:why}}).then(d=>{S.credits=d.credits;updateBar()}).catch(e=>{notify('Créditos não descontados',e.message,'carteira',5000);syncWallet()});
+  return true;
 }
 function refreshPay(){['carteira','brecho','dashboard'].forEach(id=>{if(wins[id])rerender(id)});updateBar()}
 const rid=(n=6)=>Array.from({length:n},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
@@ -3245,6 +3335,7 @@ function drawQR(cv,seed){
 }
 /* checkout({title, lines:[[nome,valor]], total, credits?, onPaid(method,ref)}) */
 function checkout(o){
+  if(SERVER&&!o.pay){notify('Indisponível','Este item ainda não pode ser comprado pelo app.','carteira',4000);return}
   if(o.pay&&payReady()){
     if(needLogin(()=>checkout(o)))return;
     const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
@@ -3324,7 +3415,7 @@ const CATS=['Transporte','Conforto','Casa','Passeio','Roupas','Alimentação','B
 let mkTab='buy',mkF='all',draft={t:'',c:'Passeio',cond:'Usado',p:'',d:'',photo:'',hl:false},aiSell=null,dispute=null;
 const realItem=l=>({id:l.id,real:true,t:l.data.title,c:l.data.cat,cond:l.data.cond||'Usado',novo:l.data.cond==='Novo',p:+l.data.price||0,e:'📦',photo:l.photo||'',s:l.owner?.name||'Tutor',k:l.data.area||'',hl:!!l.data.hl,mine:l.mine,sellerId:l.owner?.id});
 const allItems=()=>{const others=REAL.item.filter(l=>!l.mine).map(realItem);const mine=S.myAds.filter(a=>!a.sold&&!a.paused);
-  const base=others.length?others:MKT.map(m=>({...m,example:true}));return [...mine,...base].sort((a,b)=>(b.hl?1:0)-(a.hl?1:0))};
+  const base=others.length||!EX()?others:MKT.map(m=>({...m,example:true}));return [...mine,...base].sort((a,b)=>(b.hl?1:0)-(a.hl?1:0))};
 R.brecho=()=>{
   const tabs=`<div class="tabs">${[['buy','Comprar'],['sell','Vender'],['mine',`Meus anúncios (${S.myAds.length})`],['orders',`Pedidos (${S.orders.length})`]].map(([k,l])=>`<button data-mt="${k}" class="${mkTab===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(mkTab==='buy'){const list=allItems().filter(i=>mkF==='all'||(mkF==='novo'?i.novo:!i.novo));
@@ -3439,7 +3530,7 @@ R.consulta=()=>`<div class="between" style="flex-wrap:wrap;margin-bottom:10px"><
    <div class="cchat" id="cch">${cchat.length?cchat.map(m=>{if(m.role==='user')return `<div class="cmsg u">${esc(m.content)}</div>`;const p=parseUrg(m.content);return `<div class="cmsg a">${p.u?`<span class="urg ${p.u}">Urgência ${p.u}</span><br>`:''}${esc(p.body)}${m.provider==='local'?'<div class="mut" style="font-size:11px;margin-top:6px">⚙️ resposta do modo local (failsafe)</div>':''}</div>`}).join('')
      :`<div class="mut" style="text-align:center;padding:20px">Pergunte qualquer coisa. Para emergências, procure um veterinário imediatamente.</div><div class="row" style="flex-wrap:wrap;justify-content:center;gap:6px">${QUICKQ.map(q=>`<button class="chip" data-q="${esc(q)}">${q}</button>`).join('')}</div>`}</div>
    <form id="cForm" class="row" style="margin-top:auto;padding-top:8px"><input id="cIn" placeholder="Descreva sintomas, comportamento, dúvidas…" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:11px;background:#faf9ff;outline:0" ${cbusy?'disabled':''}><button class="btn p sm" ${cbusy?'disabled':''}>${cbusy?'…':'Enviar'}</button></form></div>
-  <div class="card" style="margin-top:12px;background:linear-gradient(135deg,#efe8ff,#e3f4ff)"><div class="between" style="flex-wrap:wrap"><div><b>📹 Videoconsulta com veterinário</b><div class="mut">15 minutos com a Dra. Ana Ribeiro. A conversa acima é enviada a ela.</div></div><button class="btn p sm" id="vStart">Iniciar agora · ${COSTS.video} créditos</button></div></div>
+  <div class="card" style="margin-top:12px;background:linear-gradient(135deg,#efe8ff,#e3f4ff)"><div class="between" style="flex-wrap:wrap">${EX()?`<div><b>📹 Videoconsulta com veterinário</b><div class="mut">15 minutos com a Dra. Ana Ribeiro (exemplo). A conversa acima é enviada a ela.</div></div><button class="btn p sm" id="vStart">Iniciar agora · ${COSTS.video} créditos</button>`:`<div><b>🩺 Precisa de um veterinário?</b><div class="mut">A IA orienta, mas não examina. Encontre veterinários cadastrados e agende pelo app.</div></div><button class="btn p sm" id="vFind">Encontrar veterinário</button>`}</div></div>
   ${S.consults.length?`<div class="sec">🗂️ Resumos de videoconsultas</div>${S.consults.map(c=>`<div class="card" style="margin-bottom:8px"><div class="between"><b>${fmtD(c.d)} · ${esc(c.vet)}</b>${aiTag(c.provider)}</div><p style="font-size:14px;line-height:1.55;margin-top:6px;white-space:pre-wrap">${esc(c.sum)}</p></div>`).join('')}`:''}`;
 B.consulta=b=>{
   const ch=$('#cch',b);if(ch)ch.scrollTop=1e6;
@@ -3451,7 +3542,7 @@ B.consulta=b=>{
     live.content=r.text||consultFallback(q);live.provider=r.provider;delete live.pending;cbusy=false;rerender('consulta');setTimeout(()=>{const i=$('#cIn');if(i)i.focus()},50)};
   $('#cForm',b).onsubmit=e=>{e.preventDefault();send($('#cIn',b).value)};
   $$('[data-q]',b).forEach(x=>x.onclick=()=>send(x.dataset.q));
-  $('#vStart',b).onclick=()=>{if(spend(COSTS.video,'Videoconsulta com Dra. Ana Ribeiro'))startVideo()};
+  const vs=$('#vStart',b);if(vs)vs.onclick=()=>{if(spend(COSTS.video,'Videoconsulta (exemplo)'))startVideo()};const vf=$('#vFind',b);if(vf)vf.onclick=()=>{proTab='vet';openApp('servicos');rerender('servicos')};
 };
 function startVideo(){
   const host=wins.consulta;if(!host)return;let sec=0,mic=true,cam=true;
@@ -3484,12 +3575,14 @@ function loopItems(ch='stories'){
   const own=S.photo?[{n:S.pet.name,url:S.photo,t:`${S.pet.name} & ${S.tutor||'tutor'} 💜`}]:[];
   if(ch==='reels')return [...(COMM.reels||[]).map(p=>({n:`${p.petName||'Pet'} ${p.petEmoji||''} · ${p.visibility==='public'?'🌎':audLabel(p)}`,url:p.url,video:p.mediaType==='video',t:p.text,post:p.id})),...REELS.map((r,i)=>({n:r.u+' · exemplo',e:r.e,t:r.c,post:'demo-r'+i}))];
   if(ch==='aventuras')return HL.map(h=>({n:h.n,e:h.e,t:h.t})).concat(CIRC.map(c=>({n:c.n,e:c.e,t:c.lvl+' · '+c.m.length+' metas'})));
-  const real=[...mine,...own,...feed];return real.length>=3?real:[...real,...STORIES.map((s,i)=>({n:s.n+' · exemplo',e:s.e,t:s.t,post:'demo-s'+i}))];
+  const real=[...mine,...own,...feed];return real.length>=3||!EX()?real:[...real,...STORIES.map((s,i)=>({n:s.n+' · exemplo',e:s.e,t:s.t,post:'demo-s'+i}))];
 }
 /* monta um player em loop dentro de el; retorna {stop} */
 function storyLoop(el,{ch='stories',dur=3200,onTV}={}){
   if(!POSTS['demo-s0'])idxPosts();
   let items=loopItems(ch),i=0,t0=performance.now(),last=t0,raf,alive=true;
+  if(!items.length){el.innerHTML=`<div class="sl-empty"><div style="font-size:34px">🐾</div><b>Ainda não há ${ch==='reels'?'reels':'stories'} na comunidade</b><span>Seja o primeiro a postar!</span><button class="btn p sm" data-open-reels>Postar</button></div>`;
+    const bt=$('[data-open-reels]',el);if(bt)bt.onclick=e=>{e.stopPropagation();if(!deskOn){pendingPrompt={ids:['reels'],text:''};enterDesk()}else openApp('reels')};return{stop(){}}}
   el.innerHTML=`<div class="sl-prog">${items.map(()=>'<i><b></b></i>').join('')}</div><span class="sl-live">● AO VIVO</span><div class="sl-stage" data-a></div><div class="sl-stage" data-b style="opacity:0;pointer-events:none"></div>`;
   let front=$('[data-a]',el),back=$('[data-b]',el);
   const paint=(st,it,k)=>{const p=it.post&&POSTS[it.post];st.style.backgroundImage=it.url&&!it.video?`url(${it.url})`:it.url?'':SLG[k%SLG.length];
@@ -3595,7 +3688,7 @@ function compat(c){let sc=70;const d=Math.abs(ENL.indexOf(c.en)-ENL.indexOf(S.pe
 const GRADS=['linear-gradient(160deg,#ff9ec7,#a78bfa)','linear-gradient(160deg,#ffd27a,#ff8a5c)','linear-gradient(160deg,#89f7fe,#66a6ff)','linear-gradient(160deg,#84fab0,#8fd3f4)','linear-gradient(160deg,#fbc2eb,#a6c1ee)','linear-gradient(160deg,#f6d365,#fda085)'];
 const realCand=l=>{const d=l.data||{};let h=0;for(const ch of l.id)h=(h*31+ch.charCodeAt(0))>>>0;
   return{id:l.id,real:true,n:d.petName||'Pet',e:d.petEmoji||'🐶',b:d.breed||'SRD',a:d.age||'',sx:d.sex||'M',k:null,area:d.area||'',en:ENL.includes(d.energy)?d.energy:'Média',cast:d.neutered==='sim'||d.neutered===true,vac:d.vaccinated!=='nao'&&d.vaccinated!==false,g:GRADS[h%GRADS.length],tags:[],bio:d.bio||'',photo:l.photo||'',owner:l.owner?.name||''}};
-const candList=()=>{const r=REAL.match.filter(l=>!l.mine).map(realCand);return r.length?r:CANDS.map(c=>({...c,example:true}))};
+const candList=()=>{const r=REAL.match.filter(l=>!l.mine).map(realCand);return r.length||!EX()?r:CANDS.map(c=>({...c,example:true}))};
 const myMatchListing=()=>REAL.match.find(l=>l.mine);
 function joinMatch(){if(needLogin(()=>rerender('match')))return;
   const body={type:'match',data:{petName:S.pet.name||'Meu pet',petEmoji:S.pet.emoji,breed:S.pet.breed,age:S.pet.age,sex:S.petSex,energy:S.pet.energy,neutered:S.chip.neutered?'sim':'nao',vaccinated:S.vac.length?'sim':'nao',bio:S.story||'',modes:'amizade,romance'},image:S.photo&&S.photo.startsWith('data:')?S.photo:undefined};
@@ -3697,7 +3790,7 @@ async function loadAccount(){
   try{sessionStorage.removeItem('appet-visit')}catch(e){}
   S._hadPhoto=!!S.photo;
   await Promise.all([loadCommunity(),loadServices(),loadListings(),syncMatches(),loadBoard()]);
-  resumePayment();resumeSeller();
+  resumePayment();resumeSeller();syncWallet();ensureTerms();
   applyBg();if(deskOn){renderDesk(new Set(S.active));refreshAll()}
 }
 async function syncProfile(){
@@ -3714,19 +3807,20 @@ function openAuth(done){
   const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
   const draw=(err='',busy=false)=>{
     w.innerHTML=`<div class="modal" style="width:min(420px,100%)"><div class="between"><span class="logo"><span class="pawmark">🐾</span>APPET</span><button class="btn g sm" id="aX">✕</button></div>
-      <h2 style="margin-top:14px">${mode==='login'?'Entrar':'Criar conta'}</h2><p class="m">Tudo o que você cadastra fica só na sua conta. Ninguém mais vê, a não ser o que você publicar para a comunidade.</p>
+      <h2 style="margin-top:14px">${mode==='login'?'Entrar':'Criar conta'}</h2><p class="m">Seus dados ficam na sua conta. Ninguém vê seu e-mail, e só aparece o que você publicar para a comunidade.</p>
       <div class="tabs"><button data-am="login" class="${mode==='login'?'on':''}">Entrar</button><button data-am="register" class="${mode==='register'?'on':''}">Criar conta</button></div>
       <form id="aF">${mode==='register'?`<div class="f"><label>Seu nome</label><input id="aN" autocomplete="name" value="${esc(vals.n)}"></div>`:''}
        <div class="f"><label>E-mail</label><input id="aE" type="email" autocomplete="email" required value="${esc(vals.e)}"></div>
        <div class="f"><label>Senha${mode==='register'?' (mínimo 8 caracteres)':''}</label><input id="aP" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" minlength="8" required></div>
+       ${mode==='register'?`<label class="row" style="gap:8px;align-items:flex-start;font-size:13px;margin:4px 0 12px"><input type="checkbox" id="aT" required style="margin-top:3px"><span>Tenho 18 anos ou mais e aceito os <a href="/termos.html" target="_blank">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank">Política de Privacidade</a>.</span></label>`:''}
        ${err?`<p style="color:#c02a2a;font-size:13px;margin-bottom:10px">${esc(err)}</p>`:''}
        <button class="btn p" style="width:100%;justify-content:center" ${busy?'disabled':''}>${busy?'Aguarde…':mode==='login'?'Entrar':'Criar conta'}</button></form></div>`;
     $('#aX',w).onclick=()=>w.remove();
     $$('[data-am]',w).forEach(b=>b.onclick=()=>{mode=b.dataset.am;draw()});
     $('#aF',w).onsubmit=async e=>{e.preventDefault();
-      vals={n:($('#aN',w)||{}).value||'',e:$('#aE',w).value.trim(),p:$('#aP',w).value};
+      vals={n:($('#aN',w)||{}).value||'',e:$('#aE',w).value.trim(),p:$('#aP',w).value};const acc=!!($('#aT',w)||{}).checked;
       draw('',true);
-      try{const d=await api('/auth/'+mode,{method:'POST',body:{name:vals.n,email:vals.e,password:vals.p}});ME=d.user;await loadAccount();w.remove();
+      try{const d=await api('/auth/'+mode,{method:'POST',body:{name:vals.n,email:vals.e,password:vals.p,acceptTerms:acc,termsVersion:TERMS_VERSION}});ME=d.user;await loadAccount();w.remove();
         notify(mode==='login'?'Bem-vindo de volta 🐾':'Conta criada 🎉',`Conectado como ${ME.email}. Seus dados ficam só na sua conta.`,'perfil',4500);done&&done()}
       catch(err){draw(err.message)}
     };

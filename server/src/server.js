@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 import agoraToken from 'agora-token';
 import { askAI, PROMPTS } from './ai.js';
+import { privacyRouter } from './privacy.js';
 import { connectRouter, connectedAccountOf, accountReady } from './connect.js';
 import { PACKAGES, createPaymentLink, parseStripeWebhook, checkMercadoPago, checkStripeSession } from './payments.js';
 import { store } from './store.js';
@@ -38,6 +39,7 @@ app.use('/api', rankingRouter());
 app.use('/api', listingsRouter());
 app.use('/api', livesRouter());
 app.use('/api', connectRouter());
+app.use('/api', privacyRouter());
 app.use(express.json({ limit: '2mb' }));
 
 const userOf = req => req.user.id; // sempre a conta logada

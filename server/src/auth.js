@@ -17,7 +17,8 @@ const checkPassword = (pw, u) => {
 };
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 export const isAdmin = u => !!u && String(process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).includes(u.email);
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: isAdmin(u) });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: isAdmin(u), terms: u.terms || null });
+export const checkPasswordOf = (u, pw) => !!u && checkPassword(pw, u);
 
 function setSession(req, res, userId) {
   const token = crypto.randomBytes(32).toString('base64url');
@@ -75,9 +76,11 @@ export function authRouter() {
     const name = String(req.body.name || '').trim().slice(0, 60);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'E-mail inválido.' });
     if (password.length < 8) return res.status(400).json({ error: 'A senha precisa ter pelo menos 8 caracteres.' });
+    if (req.body.acceptTerms !== true) return res.status(400).json({ error: 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.' });
     if (store.userByEmail(email)) return res.status(409).json({ error: 'Já existe uma conta com esse e-mail.' });
-    const u = store.addUser({ id: newId('usr'), email, name, ...hashPassword(password), createdAt: new Date().toISOString() });
-    store.addCredits(u.id, 120, 'Bônus de boas-vindas');
+    const u = store.addUser({ id: newId('usr'), email, name, ...hashPassword(password), createdAt: new Date().toISOString(), terms: { version: String(req.body.termsVersion || ''), at: new Date().toISOString() } });
+    const bonus = Math.max(0, Math.round(Number(process.env.WELCOME_CREDITS || 0)));
+    if (bonus) store.addCredits(u.id, bonus, 'Bônus de boas-vindas');
     setSession(req, res, u.id);
     res.json({ user: publicUser(u) });
   });
