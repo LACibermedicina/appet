@@ -808,6 +808,82 @@ body.haswin #ambient,body.hasover #ambient{opacity:0;pointer-events:none;transfo
 @media(max-width:760px){#ambient{position:relative;left:auto;top:auto;transform:none;width:auto;margin:20px 12px 120px}body.haswin #ambient{transform:none}}
 
 .sellpay{display:flex;align-items:center;gap:12px;margin-bottom:12px;background:linear-gradient(110deg,#f3fff9,#eef6ff);flex-wrap:wrap}.sellpay .sp-e{font-size:28px}.sellpay.ok{background:#f1fff6}.sellpay .grow{flex:1;min-width:200px}
+
+/* =========================================================
+   CELULAR: tela de início em rolagem, abas fixas embaixo, janelas em tela cheia
+   ========================================================= */
+.mback{display:none}
+@media (max-width:760px){
+  #desk{display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:calc(40px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+  .menubar{position:fixed;padding-top:env(safe-area-inset-top);height:calc(34px + env(safe-area-inset-top));z-index:60}
+  .menubar .mi.brand{font-size:15px}
+  #mbTV,#mbXP{display:none}
+  /* fluxo da tela de início */
+  .deskhello{display:contents!important}
+  .wg{width:auto;position:static!important;touch-action:auto;background:rgba(255,255,255,.82);backdrop-filter:blur(16px)}
+  .wg:hover{transform:none}
+  .wg.w-hello{order:1;background:rgba(255,255,255,.6)}
+  .wg.w-hello h3{font-size:22px}
+  .wg.w-alert{order:2}.wg.w-live{order:2}
+  #ambient{order:3;position:static!important;transform:none!important;width:auto;margin:0;padding:16px 10px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);border-radius:20px;opacity:1}
+  body.haswin #ambient,body.hasover #ambient{filter:none;transform:none!important}
+  .amb-fun{font-size:15px;margin-bottom:14px}
+  .ame button{width:56px;font-size:26px}.ame button small{opacity:1;font-size:10px}
+  .amb-day{margin-top:14px}
+  #icons{order:4;position:static!important;display:grid!important;grid-template-columns:repeat(5,1fr);grid-auto-flow:row;grid-template-rows:none;gap:4px;direction:ltr;height:auto;inset:auto;padding:12px 6px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);border-radius:20px}
+  #icons .dicon{width:auto;padding:4px 0;animation:none!important}
+  #icons .dicon span{font-size:11px;font-weight:700;text-shadow:none;color:var(--ink)}
+  #icons .ai{width:52px;height:52px;font-size:27px}
+  .wg.w-pet{order:5}.wg.w-svc{order:6}.wg.w-rem{order:7}.wg.w-tutor{order:8}.wg.w-reel{order:9}
+  .wg .wl{padding:8px 0}
+  /* abas fixas embaixo (no lugar da dock) */
+  .dockwrap{position:fixed;bottom:0;left:0;right:0;padding:0;z-index:70}
+  .dock{width:100%;border-radius:22px 22px 0 0;justify-content:space-around;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92)!important;backdrop-filter:blur(24px) saturate(1.6)!important;box-shadow:0 -6px 24px rgba(40,20,90,.12)!important}
+  .dk.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;min-height:52px;border-radius:14px;transform:none!important}
+  .dk.tab .te{font-size:23px;line-height:1.1;transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
+  .dk.tab .tl{font-size:10.5px;font-weight:700;color:var(--ink3)}
+  .dk.tab.on .tl{color:var(--violet)}.dk.tab.on .te{transform:translateY(-2px) scale(1.12)}
+  .dk.tab.on::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--violet);margin-top:1px}
+  /* janelas em tela cheia, com botão de voltar */
+  #wins{position:fixed;inset:calc(34px + env(safe-area-inset-top)) 0 calc(66px + env(safe-area-inset-bottom)) 0;z-index:50}
+  .win,.win.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;box-shadow:none;background:rgba(255,255,255,.97)}
+  @keyframes winIn{from{transform:translateX(30px);opacity:0}}
+  .tb{height:48px;padding:0 6px;cursor:default}
+  .lights,.rs{display:none!important}
+  .mback{display:grid;place-items:center;width:44px;height:44px;font-size:30px;line-height:1;color:var(--violet);border-radius:12px;flex:none}
+  .mback:active{background:rgba(139,92,246,.1)}
+  .tb .tt{margin-right:44px;font-size:15px}
+  .wb{padding:14px 12px 24px}
+  .grid,.grid.s{grid-template-columns:1fr!important}
+  .tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}
+  .tabs button{white-space:nowrap;flex:none}
+  .li{flex-wrap:wrap}
+  .btn{min-height:40px}.btn.sm{min-height:36px;padding:8px 12px}
+  input,select,textarea{font-size:16px!important}
+  .hero{padding:16px}
+  /* painel do grupo vira gaveta de baixo */
+  #folder{background:rgba(30,20,60,.35)}
+  #folder .fbox.sheet{left:0!important;right:0;bottom:0;top:auto!important;width:auto!important;border-radius:24px 24px 0 0;padding:10px 16px calc(80px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto;animation:sheetUp .35s cubic-bezier(.2,1,.3,1)}
+  #folder .fbox.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:#ddd6f3;margin:0 auto 10px}
+  .fhead{cursor:default}.fhead .grip{display:none}
+  .fgrid{grid-template-columns:repeat(3,1fr)}
+  .fapp small{display:none}
+  @keyframes sheetUp{from{transform:translateY(100%)}}
+  /* modais e formulários como gaveta */
+  .modalwrap{align-items:flex-end;padding:0;z-index:85}
+  .modalwrap .modal{width:100%!important;max-width:none;border-radius:24px 24px 0 0;max-height:92vh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom));animation:sheetUp .35s cubic-bezier(.2,1,.3,1)}
+  .flq{font-size:20px}.flchip{padding:11px 14px}
+  .flnav{position:sticky;bottom:0;background:#fff;padding-top:10px}
+  /* TV, avisos e guia */
+  #tv{width:min(330px,88vw)!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;top:auto!important;left:50%!important;transform:translateX(-50%)}
+  #notes{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));right:8px;left:8px;width:auto;flex-direction:column-reverse}
+  #notes .note{animation:sheetUp .35s cubic-bezier(.2,1,.3,1)}
+  #tour .tbub{width:min(300px,calc(100vw - 20px))}
+  .rpicker.fixed{max-width:calc(100vw - 16px)}
+  .livebox{min-height:0}.lstage{min-height:240px}
+  .sellpay .grow{min-width:0}
+}
+@media (max-width:380px){#icons{grid-template-columns:repeat(3,1fr)}.dk.tab .tl{font-size:9.5px}}
 </style>
 </head>
 <body>
@@ -1287,9 +1363,13 @@ function renderDesk(before=new Set()){
   bindWidgets(dh);
   $('#icons').innerHTML=GROUPS.map((g,k)=>`<button class="dicon" data-w="ic_${g.id}" data-g="${g.id}" style="animation-delay:${before.size?0:k*.07}s;${before.size?'animation:none':''}">${gIcon(g)}<span>${g.n}</span></button>`).join('');
   $$('#icons .dicon').forEach(b=>{b.onclick=e=>{e.stopPropagation();$('#folder')&&$('#folder').dataset.g===b.dataset.g?closeFolder():(openFolder(b.dataset.g,b),$('#folder').dataset.g=b.dataset.g)};makeDraggable(b,b.dataset.w)});
-  $$('#deskhello [data-w], #icons [data-w]').forEach(w=>{if(WPOS[w.dataset.w]){$('#desk').appendChild(w)}});applyWPos($('#desk'));
+  if(!isMob()){$$('#deskhello [data-w], #icons [data-w]').forEach(w=>{if(WPOS[w.dataset.w]){$('#desk').appendChild(w)}});applyWPos($('#desk'))}
   const running=Object.keys(wins).concat(tvOpen()?['appetv']:[]);
   const recent=[...new Set([...running,...S.active])].filter(id=>APPS[id]).slice(0,7);
+  if(isMob()){const anyWin=Object.keys(wins).length>0;
+    $('#dock').innerHTML=`<button class="dk tab ${anyWin?'':'on'}" data-home="1"><span class="te">🏠</span><span class="tl">Início</span></button>`+GROUPS.map(g=>{const act=Object.keys(wins).some(w=>g.apps.includes(w));return `<button class="dk tab ${act?'on':''}" data-g="${g.id}"><span class="te">${g.e}</span><span class="tl">${g.n}</span></button>`}).join('');
+    const hb=$('#dock [data-home]');hb.onclick=e=>{e.stopPropagation();closeFolder();Object.keys(wins).forEach(closeApp);if(tvOpen&&tvOpen())closeTV();$('#desk').scrollTo({top:0,behavior:'smooth'});setTimeout(()=>renderDesk(new Set(S.active)),320)};
+  }else
   $('#dock').innerHTML=GROUPS.map(g=>`<button class="dk grpk" data-g="${g.id}">${gIcon(g)}<span class="tip">${g.n}</span><span class="dot"></span></button>`).join('')+(recent.length?'<div class="dsep"></div>'+recent.map(dk).join(''):'');
   $$('#dock .dk[data-id]').forEach(b=>b.onclick=()=>toggleApp(b.dataset.id));
   $$('#dock .dk[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();openFolder(b.dataset.g,b)});
@@ -1310,6 +1390,7 @@ function openApp(id,first){
   closeFolder();
   if(!S.active.includes(id)){S.active.unshift(id);S.active=S.active.slice(0,6);setTimeout(()=>renderDesk(new Set(S.active)),0)}
   if(id==='lives'&&!wins[id])loadLives().then(()=>rerender('lives'));
+  if(isMob())Object.keys(wins).filter(k=>k!==id).forEach(k=>{const o=wins[k];stopAppStuff(k);o.remove();delete wins[k]});/* no celular, uma tela por vez */
   if(wins[id]){const w=wins[id];w.classList.remove('min');w.style.display='';focus(w);return}
   const [dw,dh]=SIZES[id]||[760,560];
   const W=innerWidth,H=innerHeight-30-90;
@@ -1320,11 +1401,12 @@ function openApp(id,first){
   const y=first?14:clamp(30+off,8,H-h);
   const el=document.createElement('div');el.className='win';el.dataset.id=id;
   el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-  el.innerHTML=`<div class="tb"><div class="lights"><button class="c" title="Fechar"></button><button class="m" title="Minimizar"></button><button class="x" title="Ampliar"></button></div><div class="tt"><i>${APPS[id].e}</i>${APPS[id].n}</div></div><div class="wb"></div><div class="rs"></div>`;
+  el.innerHTML=`<div class="tb"><button class="mback" title="Voltar">‹</button><div class="lights"><button class="c" title="Fechar"></button><button class="m" title="Minimizar"></button><button class="x" title="Ampliar"></button></div><div class="tt"><i>${APPS[id].e}</i>${APPS[id].n}</div></div><div class="wb"></div><div class="rs"></div>`;
   el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),900);
   $('#wins').appendChild(el);wins[id]=el;focus(el);
   el.addEventListener('pointerdown',()=>focus(el));
-  $('.c',el).onclick=e=>{e.stopPropagation();closeApp(id)};
+  $('.c',el).onclick=e=>{e.stopPropagation();closeApp(id)};$('.mback',el).onclick=e=>{e.stopPropagation();closeApp(id)};
+  if(isMob())setTimeout(()=>renderDesk(new Set(S.active)),0);
   $('.m',el).onclick=e=>{e.stopPropagation();el.classList.add('min');setTimeout(()=>{el.style.display='none';el.classList.remove('min')},300)};
   $('.x',el).onclick=e=>{e.stopPropagation();el.classList.toggle('max')};
   $('.tb',el).ondblclick=()=>el.classList.toggle('max');
@@ -1333,7 +1415,7 @@ function openApp(id,first){
   rerender(id);
 }
 function toggleApp(id){if(id==='appetv'){if(tvHidden())$('#tv').style.display='';else tvOpen()?closeTV():openTV();return}const w=wins[id];if(w&&w.style.display!=='none')closeApp(id);else openApp(id)}
-function closeApp(id){const w=wins[id];if(!w)return;stopAppStuff(id);w.classList.add('min');setTimeout(()=>w.remove(),300);delete wins[id];const b=$('#dock .dk[data-id="'+id+'"]');if(b)b.classList.remove('run');if(id==='servicos'||id==='saude'||id==='rotina')renderDesk(new Set(S.active))}
+function closeApp(id){const w=wins[id];if(!w)return;if(isMob())setTimeout(()=>{if(deskOn)renderDesk(new Set(S.active))},320);stopAppStuff(id);w.classList.add('min');setTimeout(()=>w.remove(),300);delete wins[id];const b=$('#dock .dk[data-id="'+id+'"]');if(b)b.classList.remove('run');if(id==='servicos'||id==='saude'||id==='rotina')renderDesk(new Set(S.active))}
 function focus(w){w.style.zIndex=++zTop}
 function drag(el){
   const tb=$('.tb',el);let sx,sy,ox,oy,on=false;
@@ -1410,9 +1492,10 @@ const MENUS={
 $$('.menubar [data-menu]').forEach(m=>m.onclick=e=>{
   e.stopPropagation();const open=$('.drop');if(open){open.remove();$$('.mi.open').forEach(x=>x.classList.remove('open'));if(open.dataset.m===m.dataset.menu)return}
   const d=document.createElement('div');d.className='drop';d.dataset.m=m.dataset.menu;d.style.left=m.offsetLeft+'px';
-  d.innerHTML=MENUS[m.dataset.menu].map((it,i)=>it==='-'?'<hr>':`<button data-i="${i}"><span>${esc(typeof it[0]==='function'?it[0]():it[0])}</span>${it[2]?`<kbd>${it[2]}</kbd>`:''}</button>`).join('');
+  const items=isMob()&&m.dataset.menu==='appet'?[...MENUS.appet,'-',...MENUS.ajuda,'-',...MENUS.arquivo]:MENUS[m.dataset.menu];
+  d.innerHTML=items.map((it,i)=>it==='-'?'<hr>':`<button data-i="${i}"><span>${esc(typeof it[0]==='function'?it[0]():it[0])}</span>${it[2]?`<kbd>${it[2]}</kbd>`:''}</button>`).join('');
   $('.menubar').appendChild(d);m.classList.add('open');
-  $$('button',d).forEach(b=>b.onclick=()=>{d.remove();m.classList.remove('open');MENUS[m.dataset.menu][+b.dataset.i][1]()});
+  $$('button',d).forEach(b=>b.onclick=()=>{d.remove();m.classList.remove('open');items[+b.dataset.i][1]()});
 });
 document.addEventListener('click',()=>{const d=$('.drop');if(d){d.remove();$$('.mi.open').forEach(x=>x.classList.remove('open'))}});
 
@@ -1476,6 +1559,8 @@ function stopAppStuff(id){if(id==='lives'&&LIVES.cur)endLive(true);if(id==='poet
    APP RENDERERS (R) & BINDERS (B)
    ========================================================= */
 const R={},B={};
+const MOB=matchMedia('(max-width:760px)');const isMob=()=>MOB.matches;
+MOB.addEventListener?.('change',()=>{if(deskOn){WPOS_APPLY();renderDesk(new Set(S.active))}});
 /* =========================================================
    COBRANÇA REAL PELO STRIPE (formulário embutido)
    Créditos, anúncios e itens reais do Brechó. Sem Stripe configurado, o checkout continua em modo demonstração.
@@ -1796,10 +1881,11 @@ function askGuide(){
    ========================================================= */
 let WPOS={};try{WPOS=JSON.parse(localStorage.getItem('appet-wpos')||'{}')}catch(e){}
 const saveWPos=()=>{try{localStorage.setItem('appet-wpos',JSON.stringify(WPOS))}catch(e){}};
-function applyWPos(root){
+function WPOS_APPLY(){if(isMob())$$('#desk > .wfree[data-w]').forEach(x=>x.remove())}
+function applyWPos(root){if(isMob())return;
   $$('[data-w]',root).forEach(w=>{const p=WPOS[w.dataset.w];if(p){w.classList.add('wfree');w.style.left=clamp(p.x,0,innerWidth-80)+'px';w.style.top=clamp(p.y,32,innerHeight-60)+'px';if(p.w)w.style.width=p.w+'px'}else{w.classList.remove('wfree');w.style.left=w.style.top=w.style.width=''}});
 }
-function makeDraggable(w,key,{onDrop}={}){
+function makeDraggable(w,key,{onDrop}={}){if(isMob())return;
   let sx,sy,ox,oy,drag=false,id=null;
   w.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('input,textarea,select,video[controls]'))return;
     sx=e.clientX;sy=e.clientY;const r=w.getBoundingClientRect();ox=r.left;oy=r.top;drag=false;id=e.pointerId;
@@ -1834,12 +1920,12 @@ function openFolder(gid,anchor){
     <div class="fgrid">${g.apps.map(a=>`<button class="fapp" data-id="${a}">${icon(a)}<b>${APPS[a].n}</b><small>${APPS[a].d}</small></button>`).join('')}</div></div>`;
   document.body.appendChild(f);
   const box=$('.fbox',f);
-  if(anchor){const r=anchor.getBoundingClientRect();const w=Math.min(420,innerWidth-20);box.style.width=w+'px';
+  if(anchor&&!isMob()){const r=anchor.getBoundingClientRect();const w=Math.min(420,innerWidth-20);box.style.width=w+'px';
     let x=r.left+r.width/2-w/2,y=r.bottom+8;if(y+330>innerHeight)y=Math.max(40,r.top-340);box.style.left=clamp(x,10,innerWidth-w-10)+'px';box.style.top=y+'px'}
-  else box.classList.add('center');
-  const sp=WPOS.folder;if(sp){box.classList.remove('center');const bh=box.offsetHeight||300,bw=box.offsetWidth||420;box.style.left=clamp(sp.x,0,innerWidth-bw)+'px';box.style.top=clamp(sp.y,32,Math.max(32,innerHeight-bh-8))+'px'}
+  else box.classList.add(isMob()?'sheet':'center');
+  const sp=!isMob()&&WPOS.folder;if(sp){box.classList.remove('center');const bh=box.offsetHeight||300,bw=box.offsetWidth||420;box.style.left=clamp(sp.x,0,innerWidth-bw)+'px';box.style.top=clamp(sp.y,32,Math.max(32,innerHeight-bh-8))+'px'}
   /* arrastar o painel pelo título; a posição fica salva */
-  const hd=$('.fhead',f);hd.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();const r=box.getBoundingClientRect();const ox=e.clientX-r.left,oy=e.clientY-r.top;
+  const hd=$('.fhead',f);hd.onpointerdown=e=>{if(isMob()||e.target.closest('button'))return;e.preventDefault();const r=box.getBoundingClientRect();const ox=e.clientX-r.left,oy=e.clientY-r.top;
     box.classList.remove('center');box.classList.add('fdrag');box.style.left=r.left+'px';box.style.top=r.top+'px';hd.setPointerCapture(e.pointerId);
     hd.onpointermove=ev=>{box.style.left=clamp(ev.clientX-ox,0,innerWidth-r.width)+'px';box.style.top=clamp(ev.clientY-oy,30,Math.max(30,innerHeight-r.height-8))+'px'};
     hd.onpointerup=()=>{hd.onpointermove=hd.onpointerup=null;box.classList.remove('fdrag');WPOS.folder={x:parseFloat(box.style.left),y:parseFloat(box.style.top)};saveWPos()}};
