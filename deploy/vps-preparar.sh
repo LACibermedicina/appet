@@ -173,6 +173,8 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: a
 # ---------- 5) conferência ----------
 titulo "Conferência"
 falhou=0
+# o app pode levar alguns segundos para subir depois do restart
+for i in $(seq 1 30); do curl -fsS --max-time 3 "http://127.0.0.1:$PORTA/api/health" >/dev/null 2>&1 && break; sleep 2; done
 curl -fsS --max-time 10 "http://127.0.0.1:$PORTA/" >/dev/null && ok "app responde em 127.0.0.1:$PORTA" || { erro "app não responde em 127.0.0.1:$PORTA"; falhou=1; }
 curl -fsS --max-time 10 "http://127.0.0.1:$PORTA/api/health" && echo || { erro "API não responde (journalctl -u appet)"; falhou=1; }
 if curl -fsS --max-time 15 "$URL/api/health" >/dev/null 2>&1; then ok "$URL no ar"
