@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import agoraToken from 'agora-token';
-import { askAI, PROMPTS } from './ai.js';
+import { aiConfigured, askAI, PROMPTS } from './ai.js';
 import { privacyRouter } from './privacy.js';
 import { accountRouter } from './account.js';
 import { ordersRouter, startAutoRelease } from './orders.js';
@@ -165,7 +165,7 @@ startAutoRelease();
 
 app.get('/api/health', (_req, res) => res.json({
   ok: true,
-  ai: ['claude', 'gemini', 'openai', 'pollinations'].filter(p => ({ claude: env.ANTHROPIC_API_KEY, gemini: env.GEMINI_API_KEY, openai: env.OPENAI_API_KEY, pollinations: env.POLLINATIONS_BASE_URL })[p]),
+  ai: aiConfigured(),
   video: !!(env.AGORA_APP_ID && env.AGORA_APP_CERTIFICATE),
   payments: env.PAYMENT_PROVIDER || 'stripe',
   stripe: !!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY) && (env.PAYMENT_PROVIDER || 'stripe') === 'stripe',

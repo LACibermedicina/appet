@@ -27,24 +27,43 @@ const providers = {
   },
   gemini: {
     ok: () => !!env.GEMINI_API_KEY,
-    run: (system, messages, signal) => postJSON(
-      `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL || 'gemini-flash-latest'}:generateContent`,
-      { 'x-goog-api-key': env.GEMINI_API_KEY },
-      {
-        systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-        contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      }, signal)
-      .then(d => d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''),
+    // tenta o modelo principal e, se falhar, os de GEMINI_FALLBACK_MODELS
+    run: async (system, messages, signal) => {
+      const models = [env.GEMINI_MODEL || 'gemini-flash-latest', ...String(env.GEMINI_FALLBACK_MODELS || '').split(',').map(x => x.trim()).filter(Boolean)];
+      let last;
+      for (const model of models) {
+        try {
+          const d = await postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+            { 'x-goog-api-key': env.GEMINI_API_KEY },
+            { systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+              contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })) }, signal);
+          const t = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+          if (t.trim()) return t; last = new Error('resposta vazia');
+        } catch (e) { last = e; if (signal.aborted) break; }
+      }
+      throw last;
+    },
   },
   openai: {
     ok: () => !!env.OPENAI_API_KEY,
     run: (system, messages, signal) => openaiCompat(env.OPENAI_BASE_URL || 'https://api.openai.com/v1', env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', system, messages, signal),
   },
+  openai_alt: { // segundo provedor compatível com OpenAI (opcional)
+    ok: () => !!(env.OPENAI_ALT_API_KEY && env.OPENAI_ALT_BASE_URL),
+    run: (system, messages, signal) => openaiCompat(env.OPENAI_ALT_BASE_URL, env.OPENAI_ALT_API_KEY, env.OPENAI_ALT_MODEL || 'gpt-4o-mini', system, messages, signal),
+  },
   pollinations: {
-    ok: () => !!env.POLLINATIONS_BASE_URL,
-    run: (system, messages, signal) => openaiCompat(env.POLLINATIONS_BASE_URL, env.POLLINATIONS_API_KEY, env.POLLINATIONS_MODEL || 'openai', system, messages, signal, true),
+    ok: () => !!(env.POLLINATIONS_BASE_URL || env.POLLINATIONS_API_KEY),
+    run: (system, messages, signal) => openaiCompat(env.POLLINATIONS_BASE_URL || POLL_URL, env.POLLINATIONS_API_KEY, env.POLLINATIONS_MODEL || 'openai', system, messages, signal, true),
+  },
+  pollinations_free: { // sem chave (anônimo), último recurso
+    ok: () => env.AI_POLLINATIONS_ANON !== 'false',
+    run: (system, messages, signal) => openaiCompat(env.POLLINATIONS_BASE_URL || POLL_URL, null, env.POLLINATIONS_MODEL || 'openai', system, messages, signal, true),
   },
 };
+const POLL_URL = 'https://text.pollinations.ai/openai';
+const ALIAS = { anthropic: 'claude' };
+export const aiConfigured = () => Object.keys(providers).filter(k => providers[k].ok());
 function openaiCompat(base, key, model, system, messages, signal, fullUrl = false) {
   const url = fullUrl && !base.endsWith('/chat/completions') ? base : `${base.replace(/\/$/, '')}/chat/completions`;
   return postJSON(url, key ? { authorization: `Bearer ${key}` } : {},
@@ -53,7 +72,7 @@ function openaiCompat(base, key, model, system, messages, signal, fullUrl = fals
 }
 
 export async function askAI({ system = '', messages, json = false }) {
-  const order = (env.AI_ORDER || 'claude,gemini,openai,pollinations').split(',').map(s => s.trim()).filter(Boolean);
+  const order = [...new Set((env.AI_ORDER || 'claude,gemini,openai,pollinations,pollinations_free').split(',').map(s => ALIAS[s.trim()] || s.trim()).filter(Boolean))];
   const sys = json ? `${system}\nResponda SOMENTE com JSON válido, sem texto extra.` : system;
   const errors = [];
   for (const name of order) {

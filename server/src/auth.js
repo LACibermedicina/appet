@@ -16,7 +16,7 @@ export const checkPassword = (pw, u) => {
   return h.length === Buffer.from(u.hash).length && crypto.timingSafeEqual(h, Buffer.from(u.hash));
 };
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
-export const isAdmin = u => !!u && String(process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).includes(u.email);
+export const isAdmin = u => !!u && String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).includes(u.email);
 const publicUser = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: isAdmin(u), terms: u.terms || null, emailVerified: !!u.emailVerified });
 export const checkPasswordOf = (u, pw) => !!u && checkPassword(pw, u);
 

@@ -40,7 +40,7 @@ export function moderationRouter() {
     const n = new Set(d.reports.filter(x => x.type === type && x.targetId === id && x.status === 'aberta').map(x => x.by)).size;
     if (n >= HIDE_AT || reason === 'maus-tratos') hide(type, t, true); // maus-tratos esconde já na 1ª denúncia
     store.save();
-    for (const a of String(process.env.ADMIN_EMAILS || '').split(',').map(x => x.trim()).filter(Boolean)) sendMail(a, `APPET · denúncia (${reason})`, `Tipo: ${type}\n${t.preview}\nAbra o app → menu 🐾 → Moderação.`).catch(() => {});
+    for (const a of String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',').map(x => x.trim()).filter(Boolean)) sendMail(a, `APPET · denúncia (${reason})`, `Tipo: ${type}\n${t.preview}\nAbra o app → menu 🐾 → Moderação.`).catch(() => {});
     res.json({ ok: true });
   });
 
