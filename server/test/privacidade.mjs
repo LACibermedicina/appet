@@ -231,16 +231,17 @@ try {
   ok(!(await anon('GET', '/api/lives')).data.lives.length && (await C('POST', `/api/lives/${lv.live.id}/join`)).status === 404, 'live encerrada sai da lista e não aceita novos espectadores');
 
   // ---- denúncias e moderação ----
-  ok((await A('POST', '/api/reports', { type: 'post', id: publico.id, reason: 'outro' })).status === 400, 'ninguém denuncia o próprio post');
-  await C('POST', '/api/reports', { type: 'post', id: publico.id, reason: 'golpe ou fraude' });
-  ok((await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === publico.id), 'uma denúncia comum não esconde o post');
-  await B('POST', '/api/reports', { type: 'post', id: publico.id, reason: 'maus-tratos' });
-  ok(!(await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === publico.id), 'denúncia de maus-tratos esconde o post na hora');
+  const denunciado = (await A('POST', '/api/me/stories', { image: IMG, text: 'post para moderar', visibility: 'public' })).data.story;
+  ok((await A('POST', '/api/reports', { type: 'post', id: denunciado.id, reason: 'outro' })).status === 400, 'ninguém denuncia o próprio post');
+  await C('POST', '/api/reports', { type: 'post', id: denunciado.id, reason: 'golpe ou fraude' });
+  ok((await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === denunciado.id), 'uma denúncia comum não esconde o post');
+  await B('POST', '/api/reports', { type: 'post', id: denunciado.id, reason: 'maus-tratos' });
+  ok(!(await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === denunciado.id), 'denúncia de maus-tratos esconde o post na hora');
   ok((await B('GET', '/api/admin/reports')).status === 403, 'só administradores veem a fila de moderação');
   const fila = (await A('GET', '/api/admin/reports')).data.items;
-  ok(fila.some(x => x.targetId === publico.id && x.reports.length === 2 && x.hidden), 'a fila agrupa as denúncias do mesmo conteúdo');
-  await A('POST', '/api/admin/reports/resolve', { type: 'post', targetId: publico.id, action: 'manter' });
-  ok((await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === publico.id), 'moderador mantém: o post volta');
+  ok(fila.some(x => x.targetId === denunciado.id && x.reports.length === 2 && x.hidden), 'a fila agrupa as denúncias do mesmo conteúdo');
+  await A('POST', '/api/admin/reports/resolve', { type: 'post', targetId: denunciado.id, action: 'manter' });
+  ok((await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === denunciado.id), 'moderador mantém: o post volta');
   // ---- conta: recuperar senha e pedidos ----
   ok((await anon('POST', '/api/auth/forgot', { email: 'ana@teste.com' })).status === 503, 'sem e-mail configurado, a recuperação avisa que não está disponível');
   ok((await anon('POST', '/api/auth/reset', { token: 'invalido', password: 'nova-senha-123' })).status === 400, 'link de redefinição inválido é recusado');

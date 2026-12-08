@@ -893,6 +893,8 @@ body.haswin #ambient,body.hasover #ambient{opacity:0;pointer-events:none;transfo
 #cookieBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:300;max-width:640px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(30,10,80,.25);padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:13px;animation:sheetUp .4s}#cookieBar a{color:var(--violet)}
 .homelegal{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--ink3);z-index:3}.homelegal a{color:inherit;margin:0 6px}
 body.indesk .homelegal{display:none}
+
+.repbtn{font-size:13px;color:var(--ink3);padding:2px 7px;border-radius:8px;line-height:1.4;opacity:.75}.repbtn:hover{opacity:1;background:#ffe9e9;color:#c0392b}
 </style>
 </head>
 <body>
@@ -1050,6 +1052,7 @@ const APPS={
   adocao:{n:'Adoção',e:'🏡',g:'linear-gradient(135deg,#ff8a5c,#ffd27a)',d:'Adote ou doe um pet com responsabilidade'},
   anjo:{n:'Tutor Anjo',e:'👼',g:'linear-gradient(135deg,#a78bfa,#89f7fe)',d:'Guarda compartilhada do pet em ciclos'},
   sitters:{n:'Petsitters',e:'📍',g:'linear-gradient(135deg,#2ed8a3,#3fa9ff)',d:'Encontre quem cuida do pet perto de você'},
+  moderacao:{n:'Moderação',e:'🛡️',g:'linear-gradient(135deg,#475569,#94a3b8)',d:'Denúncias e disputas (equipe APPET)'},
   lives:{n:'Lives',e:'🔴',g:'linear-gradient(135deg,#ff4d6d,#ff9f43)',d:'Transmita e assista pets ao vivo'},
   appetv:{n:'APPeTV',e:'📺',g:'linear-gradient(135deg,#ff6f61,#ffd0a0)',d:'Stories, reels e aventuras em loop na TV'},
   consulta:{n:'Consulta IA',e:'🤖',g:'linear-gradient(135deg,#0abde3,#5f27cd)',d:'Tire dúvidas com IA e faça videoconsulta'},
@@ -1448,8 +1451,8 @@ function refreshAll(){Object.keys(wins).forEach(id=>{if(id!=='interakao'&&id!=='
 /* ---------------- NOTIFY / XP ---------------- */
 function notify(title,txt,app='dashboard',ms=4200){
   const n=document.createElement('div');n.className='note';
-  n.innerHTML=`${icon(app)}<div><b>${title}</b><p>${txt}</p></div>`;
-  n.onclick=()=>{openApp(app);n.remove()};
+  n.innerHTML=`${APPS[app]?icon(app):icon('perfil')}<div><b>${title}</b><p>${txt}</p></div>`;
+  n.onclick=()=>{if(app==='__resend'){api('/auth/verify/resend',{method:'POST'}).then(d=>notify('E-mail reenviado',d.sent?'Confira sua caixa de entrada.':'Não foi possível enviar agora.','perfil',4000)).catch(()=>{})}else openApp(app);n.remove()};
   $('#notes').prepend(n);
   setTimeout(()=>{n.classList.add('out');setTimeout(()=>n.remove(),400)},ms);
 }
@@ -1497,7 +1500,7 @@ $('#mbPet').onclick=()=>openApp('dashboard');
 
 /* menus */
 const MENUS={
- appet:[[()=>SERVER?(ME?`Sair da conta (${ME.email})`:'Entrar na conta'):'Apagar meus dados deste aparelho',accountAction],'-',['Sobre o APPET',()=>notify('APPET','Plataforma para tutores de pets. Informações gerais e respostas de IA não substituem o veterinário. Toque para ler os Termos.','dashboard',6000)],['🔒 Privacidade e meus dados',()=>openPrivacy()],['📄 Termos de Uso',()=>window.open('/termos.html','_blank')],['🛡️ Política de Privacidade',()=>window.open('/privacidade.html','_blank')],['Ficha do pet (foto, chip)…',()=>openApp('perfil')],['Refazer perfil guiado…',()=>{pendingPrompt={ids:[],text:''};openOnboarding([], '');}],'-',['Voltar à tela inicial',()=>location.reload()],['Reiniciar demonstração',()=>{try{localStorage.removeItem('appet-profile')}catch(e){};location.reload()}]],
+ appet:[[()=>SERVER?(ME?`Sair da conta (${ME.email})`:'Entrar na conta'):'Apagar meus dados deste aparelho',accountAction],'-',['Sobre o APPET',()=>notify('APPET','Plataforma para tutores de pets. Informações gerais e respostas de IA não substituem o veterinário. Toque para ler os Termos.','dashboard',6000)],['🔒 Privacidade e meus dados',()=>openPrivacy()],['🛡️ Moderação (equipe)',()=>{if(ME&&ME.isAdmin){MOD.reports=null;openApp('moderacao')}else notify('Moderação','Área restrita à equipe APPET.','perfil',3000)}],['📄 Termos de Uso',()=>window.open('/termos.html','_blank')],['🛡️ Política de Privacidade',()=>window.open('/privacidade.html','_blank')],['Ficha do pet (foto, chip)…',()=>openApp('perfil')],['Refazer perfil guiado…',()=>{pendingPrompt={ids:[],text:''};openOnboarding([], '');}],'-',['Voltar à tela inicial',()=>location.reload()],['Reiniciar demonstração',()=>{try{localStorage.removeItem('appet-profile')}catch(e){};location.reload()}]],
  arquivo:[['Nova busca…',openSpot,'⌘K'],['Amigos próximos e grupos…',()=>openCircles()],['Novo story',()=>openApp('reels')],['Registrar treino',()=>openApp('adestra')]],
  janela:[['Minimizar todas',()=>Object.values(wins).forEach(w=>w.style.display='none')],['Fechar todas',()=>Object.keys(wins).forEach(closeApp)],'-',...ORDER.map(id=>[APPS[id].e+'  '+APPS[id].n,()=>openApp(id)])],
  ajuda:[['🧭 Guia passo a passo: onde encontro…?',()=>askGuide()],['Tour geral do APPET',()=>startGuide([],'')],['Reorganizar quadros do fundo',()=>resetWidgets()],['Como funciona o InterAKão',()=>openApp('interakao')],['Atalhos: ⌘K busca, duplo clique amplia janela',()=>{}]]
@@ -1572,6 +1575,89 @@ function stopAppStuff(id){if(id==='lives'&&LIVES.cur)endLive(true);if(id==='poet
    APP RENDERERS (R) & BINDERS (B)
    ========================================================= */
 const R={},B={};
+/* =========================================================
+   PEDIDOS DO BRECHÓ (online): entrega, repasse e disputa no servidor
+   ========================================================= */
+const ORD={list:null,loading:false,open:null,disp:null};
+const ORD_ST={paid_held:['Pago · aguardando entrega','b'],paid:['Pago','b'],awaiting_seller:['Entregue · repasse pendente','warn'],released:['Concluído','ok'],disputed:['Em disputa','bad'],refunded:['Reembolsado','v'],partially_refunded:['Reembolso parcial','v']};
+async function loadOrders(){if(!(SERVER&&ME))return;ORD.loading=true;try{ORD.list=(await api('/me/orders')).orders}catch(e){ORD.list=ORD.list||[]}ORD.loading=false;if(wins.brecho)rerender('brecho')}
+function ordersOnlineHTML(){
+  if(ORD.list===null){if(!ORD.loading)setTimeout(loadOrders,0);return '<div class="empty">Carregando pedidos…</div>'}
+  if(!ORD.list.length)return '<div class="empty">Nenhum pedido ainda. Quando você comprar ou vender no Brechó, o acompanhamento aparece aqui.</div>';
+  return `<div class="card list">${ORD.list.map(o=>{const [st,c]=ORD_ST[o.status]||[o.status,'b'];const buyer=o.role==='comprador';const d=o.dispute;
+    return `<div><div class="li"><span style="font-size:26px">${buyer?'🛍️':'🏷️'}</span><div class="grow"><b>${esc(o.name)}</b><div class="mut">${money(o.amount/100)} · ${buyer?'vendedor: '+esc(o.seller?.name||'—'):'comprador: '+esc(o.buyer?.name||'—')} · ${new Date(o.createdAt).toLocaleDateString('pt-BR')}</div>
+      <div style="margin-top:4px"><span class="pill ${c}">${st}</span> <span class="pill">${buyer?'sua compra':'sua venda'}</span>${o.refundedAmount?` <span class="pill v">devolvido ${money(o.refundedAmount/100)}</span>`:''}</div>
+      ${o.status==='paid_held'&&o.autoReleaseAt?`<div class="mut" style="font-size:12px;margin-top:4px">${buyer?'Se não houver problema, o valor é liberado ao vendedor em':'Liberação automática em'} ${new Date(o.autoReleaseAt).toLocaleDateString('pt-BR')}.</div>`:''}
+      ${o.status==='awaiting_seller'&&!buyer?'<div class="mut" style="font-size:12px;margin-top:4px">Ative os recebimentos na aba Vender para receber este valor.</div>':''}</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;justify-content:flex-end">${buyer&&['paid_held','paid'].includes(o.status)?`<button class="btn p sm" data-oconf="${o.id}">Recebi o item</button>`:''}${buyer&&['paid_held','paid','awaiting_seller'].includes(o.status)&&!d?`<button class="btn s sm" data-odisp="${o.id}">Tive um problema</button>`:''}${d?`<button class="btn s sm" data-othread="${o.id}">${ORD.open===o.id?'Fechar':'Ver disputa'}</button>`:''}</div></div>
+     ${ORD.disp===o.id?`<form class="inline-form" data-odf="${o.id}"><b style="font-size:13px">O que aconteceu?</b><select id="odR">${['Não recebi o item','Item diferente do anunciado','Item com defeito','Outro problema'].map(r=>`<option>${r}</option>`).join('')}</select><textarea id="odT" rows="3" required placeholder="Conte os detalhes. O valor fica retido até a equipe APPET analisar."></textarea><div class="row"><button class="btn p sm">Abrir disputa</button><button type="button" class="btn g sm" data-odx>Cancelar</button></div></form>`:''}
+     ${d&&ORD.open===o.id?`<div class="inline-form"><div class="mut" style="font-size:12px">Disputa ${d.status} · motivo: ${esc(d.reason)}</div><div style="font-size:13px">“${esc(d.text)}”</div>
+       ${d.messages.map(m=>`<div style="font-size:13px"><b>${m.from}:</b> ${esc(m.text)}</div>`).join('')}
+       ${d.decision?`<div class="pill ok" style="white-space:normal">Decisão: ${d.decision.refundPercent?`reembolso de ${d.decision.refundPercent}%`:'valor liberado ao vendedor'}. ${esc(d.decision.note||'')}</div>`:`<form class="row" data-omsg="${d.id}"><input placeholder="Responder…" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:7px 10px"><button class="btn p sm">Enviar</button></form><div class="mut" style="font-size:11px">A equipe APPET decide em até 5 dias úteis, ouvindo as duas partes.</div>`}</div>`:''}</div>`}).join('')}</div>`;
+}
+function bindOrdersOnline(b){
+  $$('[data-oconf]',b).forEach(x=>x.onclick=async()=>{x.disabled=true;try{await api(`/orders/${x.dataset.oconf}/confirm`,{method:'POST'});notify('Entrega confirmada ✓','Obrigado! O valor foi liberado ao vendedor.','brecho',4000);addXP(5,'Compra concluída')}catch(e){notify('Não foi possível',e.message,'brecho',4000)}loadOrders()});
+  $$('[data-odisp]',b).forEach(x=>x.onclick=()=>{ORD.disp=x.dataset.odisp;rerender('brecho')});
+  $$('[data-odx]',b).forEach(x=>x.onclick=()=>{ORD.disp=null;rerender('brecho')});
+  $$('[data-othread]',b).forEach(x=>x.onclick=()=>{ORD.open=ORD.open===x.dataset.othread?null:x.dataset.othread;rerender('brecho')});
+  $$('[data-odf]',b).forEach(f=>f.onsubmit=async e=>{e.preventDefault();try{await api(`/orders/${f.dataset.odf}/dispute`,{method:'POST',body:{reason:$('#odR',f).value,text:$('#odT',f).value.trim()}});ORD.disp=null;ORD.open=f.dataset.odf;notify('Disputa aberta','O valor fica retido. O vendedor foi avisado e a equipe APPET vai analisar.','brecho',6000)}catch(err){notify('Não foi possível',err.message,'brecho',4000)}loadOrders()});
+  $$('[data-omsg]',b).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const i=$('input',f);const t=i.value.trim();if(!t)return;try{await api(`/disputes/${f.dataset.omsg}/messages`,{method:'POST',body:{text:t}})}catch(err){}loadOrders()});
+}
+
+/* =========================================================
+   DENÚNCIAS (qualquer conteúdo real com data-rep="tipo:id")
+   ========================================================= */
+const repBtn=(type,id)=>SERVER&&id&&!String(id).startsWith('ex')&&!String(id).startsWith('demo')?`<button class="repbtn" data-rep="${type}:${id}" title="Denunciar">⚑</button>`:'';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(!b)return;e.preventDefault();e.stopPropagation();const [t,...r]=b.dataset.rep.split(':');reportContent(t,r.join(':'))},true);
+function reportContent(type,id){
+  if(needLogin(()=>reportContent(type,id)))return;
+  const R=['maus-tratos','venda de animal','golpe ou fraude','conteúdo impróprio','ofensa ou assédio','informação falsa','outro'];
+  flowForm({title:'Denunciar',emoji:'⚑',submitLabel:'Enviar denúncia',note:'Denúncias são anônimas para quem foi denunciado. Em caso de maus-tratos com risco imediato, ligue também para a polícia (190) ou a delegacia de proteção animal.',steps:[
+    {k:'reason',label:'Motivo',q:'O que está errado?',type:'chips',req:1,opts:R.map(x=>[x,x[0].toUpperCase()+x.slice(1)]),initial:''},
+    {k:'text',label:'Detalhes',q:'Quer contar mais? (opcional)',type:'textarea',ph:'O que você viu…',initial:''}],
+   onDone:async o=>{await api('/reports',{method:'POST',body:{type,id,reason:o.reason,text:o.text}});setTimeout(()=>notify('Denúncia enviada','Obrigado. A equipe APPET vai analisar.','dashboard',4000),700)}});
+}
+
+/* =========================================================
+   MODERAÇÃO (equipe APPET: ADMIN_EMAILS)
+   ========================================================= */
+let MOD={tab:'rep',reports:null,disputes:null};
+async function loadMod(){try{const [r,d]=await Promise.all([api('/admin/reports'),api('/admin/disputes')]);MOD.reports=r.items;MOD.disputes=d.disputes}catch(e){MOD.reports=[];MOD.disputes=[];notify('Moderação',e.message,'dashboard',3000)}if(wins.moderacao)rerender('moderacao')}
+R.moderacao=()=>{
+  if(!(ME&&ME.isAdmin))return '<div class="empty">Área da equipe APPET.</div>';
+  if(MOD.reports===null){setTimeout(loadMod,0);return '<div class="empty">Carregando…</div>'}
+  const open=MOD.reports.filter(x=>x.open),dOpen=MOD.disputes.filter(d=>d.status==='aberta');
+  return `<div class="tabs"><button data-mtab="rep" class="${MOD.tab==='rep'?'on':''}">Denúncias (${open.length})</button><button data-mtab="disp" class="${MOD.tab==='disp'?'on':''}">Disputas (${dOpen.length})</button><button id="mRef">↻</button></div>
+  ${MOD.tab==='rep'?`<div class="list card">${MOD.reports.map(x=>`<div class="li" style="align-items:flex-start"><span class="pill ${x.open?'bad':'ok'}">${x.open?'aberta':'resolvida'}</span><div class="grow"><b>${esc(x.type)}</b> · ${esc(x.owner||'')} ${x.hidden?'<span class="pill warn">oculto</span>':''}<div style="font-size:13px;margin:4px 0">${esc(x.preview)}</div>${x.url?`<img src="${x.url}" style="max-height:90px;border-radius:8px">`:''}<div class="mut" style="font-size:12px">${x.reports.map(r=>esc(r.reason)+(r.text?': “'+esc(r.text)+'”':'')).join(' · ')}</div></div>
+     ${x.open?`<div class="row" style="flex-direction:column;gap:4px"><button class="btn sm" style="background:#ffe5e5;color:#c0392b" data-mact="remover|${x.type}|${x.targetId}">Remover</button><button class="btn s sm" data-mact="manter|${x.type}|${x.targetId}">Manter</button>${x.type!=='user'?`<button class="btn g sm" data-mact="suspender|${x.type}|${x.targetId}">Suspender autor</button>`:''}</div>`:''}</div>`).join('')}</div>`
+  :`<div class="list card">${MOD.disputes.map(d=>`<div class="li" style="align-items:flex-start"><span class="pill ${d.status==='aberta'?'bad':'ok'}">${d.status}</span><div class="grow"><b>${esc(d.order?.name||d.orderId)}</b> · ${d.order?money(d.order.amount/100):''}<div class="mut">Comprador: ${esc(d.buyer?.name||'')} · Vendedor: ${esc(d.seller?.name||'')}</div><div style="font-size:13px;margin:4px 0"><b>${esc(d.reason)}:</b> ${esc(d.text)}</div>${d.messages.map(m=>`<div style="font-size:12px"><b>${m.from}:</b> ${esc(m.text)}</div>`).join('')}${d.decision?`<div class="pill ok">Decisão: ${d.decision.refundPercent}% · ${esc(d.decision.note)}</div>`:''}</div>
+     ${d.status==='aberta'?`<form class="row" style="flex-direction:column;gap:4px;min-width:170px" data-mres="${d.id}"><select name="p"><option value="100">Reembolso total</option><option value="50">Reembolso 50%</option><option value="0">Liberar ao vendedor</option></select><input name="n" placeholder="Justificativa" required><button class="btn p sm">Decidir</button></form>`:''}</div>`).join('')}</div>`}`;
+};
+B.moderacao=b=>{
+  $$('[data-mtab]',b).forEach(x=>x.onclick=()=>{MOD.tab=x.dataset.mtab;rerender('moderacao')});
+  const rf=$('#mRef',b);if(rf)rf.onclick=()=>{MOD.reports=null;rerender('moderacao')};
+  $$('[data-mact]',b).forEach(x=>x.onclick=async()=>{const [action,type,targetId]=x.dataset.mact.split('|');if(action==='remover'&&!confirm('Remover este conteúdo definitivamente?'))return;try{await api('/admin/reports/resolve',{method:'POST',body:{action,type,targetId}})}catch(e){notify('Erro',e.message,'dashboard',3000)}loadMod()});
+  $$('[data-mres]',b).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const p=+f.p.value;if(!confirm(p?`Reembolsar ${p}% ao comprador pelo Stripe?`:'Liberar o valor ao vendedor?'))return;try{await api(`/admin/disputes/${f.dataset.mres}/resolve`,{method:'POST',body:{refundPercent:p,note:f.n.value}});notify('Disputa resolvida','As duas partes foram avisadas.','dashboard',3000)}catch(err){notify('Não foi possível',err.message,'dashboard',5000)}loadMod()});
+};
+
+/* =========================================================
+   CONTA: esqueci a senha, redefinir, confirmar e-mail
+   ========================================================= */
+let HEALTH={};
+function forgotPassword(email=''){
+  flowForm({title:'Esqueci minha senha',emoji:'🔑',submitLabel:'Enviar link',steps:[{k:'email',q:'Qual é o e-mail da sua conta?',type:'email',req:1,initial:email,ph:'voce@email.com'}],
+    onDone:async o=>{await api('/auth/forgot',{method:'POST',body:{email:o.email}});setTimeout(()=>notify('Verifique seu e-mail','Se houver uma conta com esse e-mail, enviamos um link para criar uma nova senha (vale 1 hora).','dashboard',8000),700)}});
+}
+async function handleAccountLinks(){
+  const q=new URLSearchParams(location.search);const rs=q.get('redefinir'),vf=q.get('verificar');if(!rs&&!vf)return;
+  history.replaceState(null,'',location.pathname);
+  if(vf){try{await api('/auth/verify',{method:'POST',body:{token:vf}});if(ME)ME.emailVerified=true;notify('E-mail confirmado ✓','Obrigado! Sua conta está verificada.','perfil',5000)}catch(e){notify('Link inválido',e.message,'perfil',5000)}}
+  if(rs)flowForm({title:'Criar nova senha',emoji:'🔑',submitLabel:'Salvar senha',steps:[{k:'pw',q:'Digite a nova senha',type:'password',req:1,hint:'Pelo menos 8 caracteres.',initial:''}],
+    onDone:async o=>{if(String(o.pw).length<8)throw new Error('A senha precisa ter pelo menos 8 caracteres.');await api('/auth/reset',{method:'POST',body:{token:rs,password:o.pw}});setTimeout(()=>{notify('Senha alterada ✓','Agora entre com a nova senha.','perfil',5000);openAuth(()=>{})},800)}});
+}
+function verifyNudge(){if(!(SERVER&&ME)||ME.emailVerified||!HEALTH.mail||sessionStorage.getItem('appet-vn'))return;try{sessionStorage.setItem('appet-vn','1')}catch(e){}
+  notify('Confirme seu e-mail','Enviamos um link para '+ME.email+'. Não chegou? Toque aqui para reenviar.','__resend',9000)}
+
 /* =========================================================
    LGPD, termos e carteira no servidor
    ========================================================= */
@@ -2108,7 +2194,7 @@ R.lives=()=>{
   const c=LIVES.cur;
   if(c)return `<div class="livebox"><div class="lstage" id="lStage"><div class="lvid" id="lVid"></div><div class="lhud"><span class="lbadge">● AO VIVO</span><span class="lview">👀 ${LIVES.viewers}</span></div><div class="lfly" id="lFly"></div>
       ${LIVES.err?`<div class="lerr">${esc(LIVES.err)}</div>`:''}</div>
-     <div class="lside"><div class="between"><b>${esc(c.title||'Live')}</b><button class="btn ${c.host?'p':'s'} sm" id="lEnd">${c.host?'Encerrar live':'Sair'}</button></div>
+     <div class="lside"><div class="between"><b>${esc(c.title||'Live')} ${c.host?'':repBtn('live',c.id)}</b><button class="btn ${c.host?'p':'s'} sm" id="lEnd">${c.host?'Encerrar live':'Sair'}</button></div>
       <div class="mut" style="margin-bottom:6px">${esc(c.petName||'')} ${c.petEmoji||''}</div>
       <div class="lchat" id="lChat">${LIVES.chat.map(m=>`<div><b>${esc(m.user?.name||'Tutor')}</b> ${esc(m.text)}</div>`).join('')||'<div class="mut">Diga oi! 👋</div>'}</div>
       <div class="lreact">${REACTS.map(r=>`<button data-lr="${r.id}" title="${r.n}">${reactSVG(r.id,30)}</button>`).join('')}</div>
@@ -2706,7 +2792,7 @@ function openProjector(id){
       <div class="pj-screen"><div class="pj-frame">${withLeader?`<div class="leader"><div class="lring"></div><span>3</span></div>`:''}
         ${p.demo?`<div class="pj-media" style="background:${p.g}"><span class="femoji" style="font-size:120px">${p.emoji}</span></div>`:p.mediaType==='video'?`<video class="pj-media" src="${p.url}" autoplay loop playsinline ${withLeader?'':''}></video>`:`<div class="pj-media" style="background-image:url(${p.url})"></div>`}
         <div class="film-grain"></div></div></div>
-      <div class="pj-info"><div><b>${esc(p.petName||'Pet')} ${p.petEmoji||''}</b> ${badgeTag(p)}<div class="mut" style="color:#d8cfc2">${esc(p.text||'')}</div></div>
+      <div class="pj-info"><div><b>${esc(p.petName||'Pet')} ${p.petEmoji||''}</b> ${badgeTag(p)} ${!p.demo&&!p.mine&&!(ME&&p.userId===ME.id)?repBtn('post',p.id):''}<div class="mut" style="color:#d8cfc2">${esc(p.text||'')}</div></div>
         <div class="row" style="gap:8px">${reactBar(p)}<button class="btn s sm pj-prev">⏮</button><button class="btn s sm pj-next">⏭</button></div></div>
       <p class="pj-tip">Clique 3 vezes na tela para reagir · ← → para trocar · Esc para sair</p>`;
     bindReacts(v);
@@ -2772,7 +2858,7 @@ function showStory(items,start=0,onDone){
   const host=wins.reels||wins[Object.keys(wins)[0]];if(!host)return;const v=document.createElement('div');v.className='viewer';
   v.innerHTML=`<div class="prog">${items.map(()=>'<i><b></b></i>').join('')}</div><div class="row" style="padding:0 12px"><b id="vn"></b><span style="flex:1"></span><button id="vx" style="font-size:22px;color:#fff">×</button></div><div class="stage" id="vs"></div>`;
   host.appendChild(v);let i=start,raf,t0,last;
-  const show=()=>{if(i>=items.length){close();return}const it=items[i];$('#vn',v).textContent=it.n;const st=$('#vs',v);
+  const show=()=>{if(i>=items.length){close();return}const it=items[i];$('#vn',v).innerHTML=esc(it.n)+' '+(it.post&&POSTS[it.post]&&!POSTS[it.post].demo&&!POSTS[it.post].mine?repBtn('post',it.post):'');const st=$('#vs',v);
     const p=it.post&&POSTS[it.post];const vid=p&&p.mediaType==='video';
     st.style.backgroundImage=it.url&&!vid?`url(${it.url})`:'';
     st.innerHTML=`${vid?`<video src="${it.url}" autoplay playsinline loop style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video>`:it.url?'':esc(it.e||'')}<p>${esc(it.t||'')}</p>${p?`<div class="vreact">${reactBar(p)}</div>`:''}`;
@@ -2859,7 +2945,7 @@ function evList(){
 }
 R.eventos=()=>{const L=evList();return `<div class="between" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="on">Próximos eventos</button></div><button class="btn s sm" id="newEv">＋ Criar evento</button></div>
   ${L[0]?.example?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há eventos criados por tutores. Abaixo, exemplos.</p>':''}
-  <div class="list card">${L.map(e=>`<div class="li"><div class="emo" style="background:${e.c}22">${e.e}</div><div class="grow"><b>${esc(e.n)}</b> ${e.example?exTag:''}<div class="mut">${fmtD(e.d)}${e.h?' · '+esc(e.h):''}${e.w?' · '+esc(e.w):''}${e.by?' · por '+esc(e.by):''}</div><div style="margin-top:4px"><span class="pill b">${esc(e.k)}</span> <span class="pill ${/gr[aá]tis/i.test(e.p)?'ok':'warn'}">${esc(e.p)}</span></div></div>${e.mine?`<button class="btn g sm" data-rmev="${e.id}">Remover</button>`:`<button class="btn ${S.events[e.id]?'s':'p'} sm" data-ev="${e.id}">${S.events[e.id]?'✓ Vou':'Participar'}</button>`}</div>`).join('')}</div>
+  <div class="list card">${L.map(e=>`<div class="li"><div class="emo" style="background:${e.c}22">${e.e}</div><div class="grow"><b>${esc(e.n)}</b> ${e.example?exTag:''}${e.real&&!e.mine?repBtn('listing',e.id):''}<div class="mut">${fmtD(e.d)}${e.h?' · '+esc(e.h):''}${e.w?' · '+esc(e.w):''}${e.by?' · por '+esc(e.by):''}</div><div style="margin-top:4px"><span class="pill b">${esc(e.k)}</span> <span class="pill ${/gr[aá]tis/i.test(e.p)?'ok':'warn'}">${esc(e.p)}</span></div></div>${e.mine?`<button class="btn g sm" data-rmev="${e.id}">Remover</button>`:`<button class="btn ${S.events[e.id]?'s':'p'} sm" data-ev="${e.id}">${S.events[e.id]?'✓ Vou':'Participar'}</button>`}</div>`).join('')}</div>
   <div class="sec">🏆 Concurso de truques da semana</div>
   <p class="mut" style="margin-bottom:8px">O concurso usa as reações reais dos Reels: o truque mais reagido da semana ganha a medalha no ranking. Poste o vídeo do truque em Reels para participar.</p>
   <button class="btn p sm" id="goReels">Postar meu truque em Reels 🎬</button> <button class="btn s sm" id="goRank">Ver ranking da semana 🏅</button>`};
@@ -2973,7 +3059,7 @@ R.servicos=()=>{const list=proList();const mineSvc=(S.services||[]).filter(x=>x.
   ${mineSvc.length?`<div class="card" style="margin-bottom:12px"><h4>📅 Seus serviços contratados</h4>${mineSvc.slice(0,5).map(x=>`<div class="li" style="padding:6px 0"><span>${x.emoji||'📌'}</span><div class="grow"><b style="font-size:13px">${esc(x.title)}</b><div class="mut">${esc(x.with)}${x.when?' · '+esc(x.when):''}</div></div><span class="pill ok">${x.status}</span></div>`).join('')}</div>`:''}
   ${(S.received||[]).length?`<div class="card" style="margin-bottom:12px;background:#f6fff9"><h4>📨 Pedidos recebidos</h4>${S.received.slice(0,5).map(x=>`<div class="li" style="padding:6px 0"><span>${x.emoji||'📌'}</span><div class="grow"><b style="font-size:13px">${esc(x.title)}</b><div class="mut">de ${esc(x.client?.name||'tutor')}${x.when?' · '+esc(x.when):''}</div></div></div>`).join('')}</div>`:''}
   ${list[0]?.example?`<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há profissionais reais nesta área. Abaixo, exemplos para você ver como funciona.</p>`:''}
-  <div class="list card">${list.map((p,i)=>`<div><div class="li"><div class="av2" style="background:#eef6ff">${p.e}</div><div class="grow"><b>${esc(p.n)}</b> ${p.example?exTag:''}<div class="mut">${esc(p.w)}${p.k?' · '+esc(p.k):''}</div>${p.r?`<div class="stars">★ ${p.r.toFixed(1)} <span class="mut" style="font-weight:500">· ${p.p}</span></div>`:p.p?`<div class="mut">${esc(p.p)}</div>`:''}</div>
+  <div class="list card">${list.map((p,i)=>`<div><div class="li"><div class="av2" style="background:#eef6ff">${p.e}</div><div class="grow"><b>${esc(p.n)}</b> ${p.example?exTag:''}${p.real&&!p.mine?repBtn('listing',p.id):''}<div class="mut">${esc(p.w)}${p.k?' · '+esc(p.k):''}</div>${p.r?`<div class="stars">★ ${p.r.toFixed(1)} <span class="mut" style="font-weight:500">· ${p.p}</span></div>`:p.p?`<div class="mut">${esc(p.p)}</div>`:''}</div>
      ${p.mine?`<button class="btn g sm" data-rmpro="${p.id}">Remover</button>`:`<button class="btn p sm" data-bk="${i}">Agendar</button>`}</div>
    ${bookOpen===i?`<div class="inline-form"><b style="font-size:13px">Escolha um horário</b><div class="row" style="flex-wrap:wrap;gap:6px">${SLOTS.map(s=>`<button class="slot ${bookSlot===s?'on':''}" data-sl="${s}">${s}</button>`).join('')}</div>${p.example?'<div class="mut" style="font-size:12px">Profissional de exemplo: o agendamento é só uma simulação.</div>':''}<div class="row"><button class="btn p sm" id="confirmBk" ${bookSlot?'':'disabled'}>Confirmar</button><button class="btn g sm" id="cancelBk">Cancelar</button></div></div>`:''}</div>`).join('')}</div>`};
 B.servicos=b=>{
@@ -3000,7 +3086,7 @@ R.petsurf=()=>{const list=hostList().filter(h=>hostF==='all'||h.t===hostF);const
    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" style="background:#fff;color:#1b6fc2" id="hostT">${mineHost?'✓ Você é anfitrião · remover':'Quero ser anfitrião'}</button></div></div>
   <div class="tabs">${[['all','Todos'],['gratis','Grátis'],['contrib','Contribuição'],['troca','Troca']].map(([k,l])=>`<button data-hf="${k}" class="${hostF===k?'on':''}">${l}</button>`).join('')}</div>
   ${list[0]?.example?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há anfitriões reais. Abaixo, exemplos de como vai funcionar.</p>':''}
-  <div class="grid">${list.map(h=>`<div class="card"><div class="row"><div class="av2" style="background:#e8f4ff">${h.e}</div><div class="grow"><b>${esc(h.n)}</b> ${h.example?exTag:''}<div class="mut">${esc(h.k)}</div></div><span class="pill ${h.t==='gratis'?'ok':h.t==='troca'?'v':'b'}">${h.t==='gratis'?'Grátis':h.t==='troca'?'Troca':esc(h.v||'Contribuição')}</span></div>
+  <div class="grid">${list.map(h=>`<div class="card"><div class="row"><div class="av2" style="background:#e8f4ff">${h.e}</div><div class="grow"><b>${esc(h.n)}</b> ${h.example?exTag:''}${h.real&&!h.mine?repBtn('listing',h.id):''}<div class="mut">${esc(h.k)}</div></div><span class="pill ${h.t==='gratis'?'ok':h.t==='troca'?'v':'b'}">${h.t==='gratis'?'Grátis':h.t==='troca'?'Troca':esc(h.v||'Contribuição')}</span></div>
      <p class="mut" style="margin:10px 0">${esc(h.d)}</p>
      ${h.mine?'<span class="pill v">Seu cadastro</span>':S.stays[h.id]?`<div class="pill ok">✓ Pedido enviado · ${S.stays[h.id]}</div>`:stayOpen===h.id?`<div class="inline-form"><div class="row2" style="gap:8px"><input type="date" id="sd1" value="${ahead(7)}"><input type="date" id="sd2" value="${ahead(10)}"></div><input id="smsg" placeholder="Rotina, manias, cuidados do ${esc(S.pet.name||'seu pet')}…">${h.example?'<div class="mut" style="font-size:12px">Anfitrião de exemplo: pedido simulado.</div>':''}<div class="row"><button class="btn p sm" id="sendStay">Enviar pedido</button><button class="btn g sm" id="cStay">Cancelar</button></div></div>`
      :`<button class="btn p sm" data-stay="${h.id}">Pedir estadia</button>`}</div>`).join('')||'<div class="empty">Ninguém nesta categoria ainda.</div>'}</div>`};
@@ -3041,7 +3127,7 @@ R.adocao=()=>{
       <div class="between" style="margin-top:8px"><b style="font-size:16px">${esc(d.petName)}</b>${l.example?exTag:''}</div>
       <div class="mut">${[d.breed,d.age,d.sex==='F'?'fêmea':'macho',d.size].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${d.vaccinated==='sim'?'<span class="pill ok">vacinado</span>':''}${d.neutered==='sim'?'<span class="pill ok">castrado</span>':''}<span class="pill b">📍 ${esc(d.area||'')}</span></div>
-      <p class="mut" style="font-size:13px">${esc(d.desc||'')}</p><div class="mut" style="font-size:12px;margin:4px 0 8px">por ${esc(l.owner?.name||'tutor')}</div>
+      <p class="mut" style="font-size:13px">${esc(d.desc||'')}</p><div class="mut" style="font-size:12px;margin:4px 0 8px">por ${esc(l.owner?.name||'tutor')} ${l.real&&!l.mine?repBtn('listing',l.id):''}</div>
       ${l.mine?`<div class="row"><span class="pill v">Seu anúncio</span>${done?'':`<button class="btn s sm" data-adone="${l.id}">Já foi adotado</button>`}<button class="btn g sm" data-adrm="${l.id}">Remover</button></div>`
        :done?'':asked?`<div class="row">Pedido enviado ${svcStatus(asked.status)}</div>`
        :adOpen===l.id?`<form class="inline-form" data-adf="${l.id}"><textarea rows="3" required placeholder="Conte sobre você: casa, rotina, outros pets, experiência…"></textarea>${l.example?'<div class="mut" style="font-size:12px">Pet de exemplo: o pedido é só uma simulação.</div>':''}<div class="row"><button class="btn p sm">Enviar pedido</button><button class="btn g sm" type="button" data-adx>Cancelar</button></div></form>`
@@ -3092,7 +3178,7 @@ R.anjo=()=>{const L=angelList();const ex=L[0]?.example;const f=d=>d.toLocaleDate
    <div class="row" style="margin-top:12px"><button class="btn sm" style="background:#fff;color:#6c4bd8" id="anNew">＋ Criar guarda do meu pet</button></div></div>
   ${ex?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há guardas compartilhadas reais. Abaixo, um exemplo.</p>':''}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))">${L.map(l=>{const d=l.data;const rot=rotation(l);const full=(l.guardians||[]).length+1>=(d.maxGuardians||4);return `<div class="card">
-    <div class="row"><div class="av2" style="background:#f1ecff">${d.petEmoji||'🐶'}</div><div class="grow"><b>${esc(d.petName)}</b> ${l.example?exTag:''}<div class="mut">📍 ${esc(d.area||'')} · ciclos de ${d.cycleDays||7} dias · ${(l.guardians||[]).length+1}/${d.maxGuardians||4} casas</div></div></div>
+    <div class="row"><div class="av2" style="background:#f1ecff">${d.petEmoji||'🐶'}</div><div class="grow"><b>${esc(d.petName)}</b> ${l.example?exTag:''}${l.real&&!l.mine?repBtn('listing',l.id):''}<div class="mut">📍 ${esc(d.area||'')} · ciclos de ${d.cycleDays||7} dias · ${(l.guardians||[]).length+1}/${d.maxGuardians||4} casas</div></div></div>
     <p class="mut" style="margin:8px 0;font-size:13px">${esc(d.desc||'')}</p>${d.rules?`<div style="font-size:12px;background:#faf8ff;border-radius:10px;padding:8px;margin-bottom:8px">📋 ${esc(d.rules)}</div>`:''}
     <div class="rot">${rot.map(r=>`<div class="${r.now?'now':''}"><b>${esc(r.who)}</b><small>${f(r.from)} – ${f(r.to)}${r.now?' · agora':''}</small></div>`).join('')}</div>
     ${l.mine?`${(l.pending||[]).map(p=>`<div class="li" style="padding:6px 0"><span>🙋</span><div class="grow"><b>${esc(p.name)}</b> quer ser tutor anjo${p.msg?`<div class="mut">“${esc(p.msg)}”</div>`:''}</div><button class="btn p sm" data-anok="${l.id}|${p.id}">Aceitar</button><button class="btn g sm" data-anno="${l.id}|${p.id}">Recusar</button></div>`).join('')}<div class="row" style="margin-top:8px"><span class="pill v">Seu pet</span><button class="btn g sm" data-anrm="${l.id}">Encerrar guarda</button></div>`
@@ -3136,7 +3222,7 @@ R.sitters=()=>{const real=SIT.list??REAL.sitter;const L=real.length||!EX()?real:
   ${SIT.err?`<div class="mut" style="color:#c0392b;margin-bottom:8px">${esc(SIT.err)}</div>`:''}
   ${L[0]?.example?'<p class="mut" style="font-size:12px;margin-bottom:8px">Ainda não há petsitters reais. Abaixo, exemplos.</p>':''}
   <div class="list card">${L.map(l=>{const d=l.data;const svc=String(d.services||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);return `<div><div class="li"><div class="av2" style="background:#e6fbf3">${l.photo?`<img src="${l.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:'🧑‍🍼'}</div>
-   <div class="grow"><b>${esc(d.name)}</b> ${l.example?exTag:''}<div class="mut">📍 ${esc(d.area||'')}${l.distKm!=null?` · <b style="color:#0a8f6a">${l.distKm<1?'menos de 1':l.distKm.toString().replace('.',',')} km</b>`:''}${d.radius?' · atende até '+d.radius+' km':''}</div>
+   <div class="grow"><b>${esc(d.name)}</b> ${l.example?exTag:''}${!l.example&&!l.mine?repBtn('listing',l.id):''}<div class="mut">📍 ${esc(d.area||'')}${l.distKm!=null?` · <b style="color:#0a8f6a">${l.distKm<1?'menos de 1':l.distKm.toString().replace('.',',')} km</b>`:''}${d.radius?' · atende até '+d.radius+' km':''}</div>
    <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${svc.map(x=>`<span class="pill b">${esc(x)}</span>`).join('')}${d.price?`<span class="pill ok">${esc(d.price)}</span>`:''}</div>${d.desc?`<div class="mut" style="font-size:12px;margin-top:4px">${esc(d.desc)}</div>`:''}</div>
    ${l.mine?'<span class="pill v">Você</span>':`<button class="btn p sm" data-sbk="${l.id}">Contratar</button>`}</div>
    ${SIT.booking===l.id?`<div class="inline-form"><div class="row2" style="gap:8px"><input type="date" id="sbD1" value="${ahead(3)}"><input type="date" id="sbD2" value="${ahead(5)}"></div><input id="sbN" placeholder="O que precisa? (visitas, passeios, remédio…)">${l.example?'<div class="mut" style="font-size:12px">Petsitter de exemplo: contratação simulada.</div>':''}<div class="row"><button class="btn p sm" id="sbOk">Enviar pedido</button><button class="btn g sm" id="sbX">Cancelar</button></div></div>`:''}</div>`}).join('')||'<div class="empty">Nenhum petsitter encontrado. Tente outro bairro ou divulgue o APPET para quem cuida de pets perto de você.</div>'}</div>
@@ -3420,7 +3506,7 @@ R.brecho=()=>{
   const tabs=`<div class="tabs">${[['buy','Comprar'],['sell','Vender'],['mine',`Meus anúncios (${S.myAds.length})`],['orders',`Pedidos (${S.orders.length})`]].map(([k,l])=>`<button data-mt="${k}" class="${mkTab===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(mkTab==='buy'){const list=allItems().filter(i=>mkF==='all'||(mkF==='novo'?i.novo:!i.novo));
     return tabs+`<div class="row" style="margin-bottom:12px;flex-wrap:wrap">${[['all','Todos'],['novo','Novos'],['usado','Usados']].map(([k,l])=>`<button class="chip ${mkF===k?'':''}" data-mf="${k}" style="${mkF===k?'background:var(--violet);color:#fff':''}">${l}</button>`).join('')}<span class="mut" style="margin-left:auto">Pagamento protegido: o vendedor só recebe depois que você confirma a entrega.</span></div>
-    <div class="grid s">${list.map(i=>`<div class="prod item">${i.hl?'<span class="hl">⭐ DESTAQUE</span>':''}<div class="im" style="${i.photo?`background-image:url(${i.photo})`:''}">${i.photo?'':i.e}</div><div class="nm">${esc(i.t)}</div><div class="row" style="gap:4px;flex-wrap:wrap"><span class="pill ${i.novo?'ok':'b'}">${esc(i.cond)}</span>${i.example?exTag:''}</div><div class="mut" style="font-size:12px">${esc(i.s)} · ${i.k}</div><div class="pr"><b>${money(i.p)}</b></div>${i.mine?'<span class="pill v">Seu anúncio</span>':`<button class="btn p sm" data-bi="${i.id}">Comprar</button>`}</div>`).join('')}</div>`}
+    <div class="grid s">${list.map(i=>`<div class="prod item">${i.hl?'<span class="hl">⭐ DESTAQUE</span>':''}<div class="im" style="${i.photo?`background-image:url(${i.photo})`:''}">${i.photo?'':i.e}</div><div class="nm">${esc(i.t)}</div><div class="row" style="gap:4px;flex-wrap:wrap"><span class="pill ${i.novo?'ok':'b'}">${esc(i.cond)}</span>${i.example?exTag:''}${i.real&&!i.mine?repBtn('listing',i.id):''}</div><div class="mut" style="font-size:12px">${esc(i.s)} · ${i.k}</div><div class="pr"><b>${money(i.p)}</b></div>${i.mine?'<span class="pill v">Seu anúncio</span>':`<button class="btn p sm" data-bi="${i.id}">Comprar</button>`}</div>`).join('')}</div>`}
   if(mkTab==='sell')return tabs+sellerPayCard()+`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"><div class="card">
      <div class="f"><label>Foto do item</label><label class="photodrop" style="height:130px;${draft.photo?`background-image:url(${draft.photo})`:''}">${draft.photo?'':'<span>📷<br>Adicionar foto</span>'}<input type="file" accept="image/*" id="sPhoto" hidden></label></div>
      <div class="f"><label>Título</label><input id="sT" value="${esc(draft.t)}" placeholder="Ex.: Peitoral antipuxão tamanho M"></div>
@@ -3439,6 +3525,7 @@ R.brecho=()=>{
   if(mkTab==='mine')return tabs+(S.myAds.length?`<div class="card list">${S.myAds.map((a,i)=>`<div class="li"><div class="emo" style="background:#fff6ea center/cover;${a.photo?`background-image:url(${a.photo})`:''}">${a.photo?'':a.e}</div><div class="grow"><b>${esc(a.t)}</b><div class="mut">${money(a.p)} · ${esc(a.cond)} · ${a.views} visualizações</div><div style="margin-top:4px">${a.sold?'<span class="pill ok">Vendido</span>':a.paused?'<span class="pill warn">Pausado</span>':'<span class="pill b">Ativo</span>'} ${a.hl?'<span class="pill v">⭐ Destaque</span>':''}</div></div>
       <div class="row" style="flex-wrap:wrap;gap:6px;justify-content:flex-end">${!a.hl&&!a.sold?`<button class="btn p sm" data-boost="${i}">⭐ ${COSTS.boost} cr</button>`:''}${!a.sold?`<button class="btn s sm" data-pause="${i}">${a.paused?'Reativar':'Pausar'}</button><button class="btn s sm" data-sold="${i}">Vendido</button>`:''}</div></div>`).join('')}</div>`:'<div class="empty">Você ainda não anunciou nada. <br><button class="btn p sm" style="margin-top:10px" data-mt="sell">Anunciar item</button></div>');
   // pedidos
+  if(SERVER&&ME)return tabs+ordersOnlineHTML();
   return tabs+(dispute?disputeHTML():S.orders.length?`<div class="card list">${S.orders.map((o,i)=>`<div class="li"><span style="font-size:28px">${o.e}</span><div class="grow"><b>${esc(o.t)}</b><div class="mut">${money(o.p)} · ${esc(o.s)} · ${fmtD(o.d)} · ${o.ref}</div><div style="margin-top:4px"><span class="pill ${o.st==='Concluído'?'ok':o.st.startsWith('Em disputa')?'bad':o.st.startsWith('Reembols')?'v':'b'}">${o.st}</span></div>${o.verdict?`<div class="mut" style="margin-top:4px">⚖️ ${esc(o.verdict)}</div>`:''}</div>
      <div class="row" style="flex-wrap:wrap;gap:6px;justify-content:flex-end">${o.st==='Entregue'?`<button class="btn p sm" data-ok="${i}">Confirmar recebimento</button><button class="btn s sm" data-disp="${i}">Abrir disputa</button>`:''}${o.st==='Pago · a caminho'?`<button class="btn s sm" data-deliver="${i}">Simular entrega</button>`:''}</div></div>`).join('')}</div>`
     :'<div class="empty">Nenhum pedido ainda.</div>');
@@ -3466,6 +3553,7 @@ function disputeFallback(o,r,a,ev){
   const pct=ev?100:50;return{decisao:ev?'Devolução com reembolso integral':'Reembolso parcial de 50%',reembolso_percentual:pct,devolver_item:ev,justificativa:ev?'A prova enviada indica diferença em relação ao anúncio. O item volta ao vendedor e o comprador é reembolsado.':'Sem prova anexada, a divergência não pode ser confirmada por completo; propõe-se acordo de 50%.',pontos_comprador:a||r,pontos_vendedor:'Afirma que o item foi anunciado corretamente.'};
 }
 B.brecho=b=>{
+  if(SERVER&&ME&&mkTab==='orders')bindOrdersOnline(b);
   const spg=$('#spGo',b);if(spg)spg.onclick=startSellerOnboarding;const spo=$('#spOpen',b);if(spo)spo.onclick=()=>window.open('https://dashboard.stripe.com','_blank','noopener');
   $$('[data-mt]',b).forEach(x=>x.onclick=()=>{mkTab=x.dataset.mt;dispute=null;rerender('brecho')});
   $$('[data-mf]',b).forEach(x=>x.onclick=()=>{mkF=x.dataset.mf;rerender('brecho')});
@@ -3707,7 +3795,7 @@ R.match=()=>{
     <div class="row" style="justify-content:center;margin-bottom:10px;gap:6px"><span class="mut">O ${S.pet.name} é</span><button class="chip" data-sex="M" style="${S.petSex==='M'?'background:var(--violet);color:#fff':''}">macho</button><button class="chip" data-sex="F" style="${S.petSex==='F'?'background:var(--violet);color:#fff':''}">fêmea</button></div>`:''}
    <div class="deck" id="deck">${top?d.slice(0,3).reverse().map((c,i,arr)=>{const isTop=c===top;const depth=arr.length-1-i;return `<div class="mcard" data-c="${c.id}" style="background:${c.g};transform:translateY(${depth*10}px) scale(${1-depth*.04});${isTop?'':'pointer-events:none'}">
       <div class="art" style="${c.photo?`background:url(${c.photo}) center/cover;border-radius:18px;font-size:0`:''}">${c.e}</div>${c.example?'<span class="cmp" style="left:12px;right:auto">exemplo</span>':''}<span class="cmp">${compat(c)}% compatível</span><span class="stamp like">PATA!</span><span class="stamp nope">PASSO</span>
-      <div class="info"><div class="nm">${esc(c.n)}${c.a?', '+esc(c.a):''}</div><div style="opacity:.9;font-size:13px">${esc(c.b)} · ${c.sx==='F'?'fêmea':'macho'}${c.k!=null?' · '+c.k+' km':''}${c.owner?' · tutor '+esc(c.owner):''} · energia ${c.en.toLowerCase()}</div><div style="font-size:13px;margin-top:6px">${esc(c.bio)}</div>
+      <div class="info"><div class="nm">${esc(c.n)}${c.a?', '+esc(c.a):''} ${c.real?repBtn('listing',c.id):''}</div><div style="opacity:.9;font-size:13px">${esc(c.b)} · ${c.sx==='F'?'fêmea':'macho'}${c.k!=null?' · '+c.k+' km':''}${c.owner?' · tutor '+esc(c.owner):''} · energia ${c.en.toLowerCase()}</div><div style="font-size:13px;margin-top:6px">${esc(c.bio)}</div>
       <div class="tg">${c.tags.map(t=>`<span>${t}</span>`).join('')}${c.vac?'<span>💉 vacinado</span>':'<span>⚠️ vacinas pendentes</span>'}${c.cast?'<span>castrado</span>':''}</div>
       ${isTop&&whyTxt[c.id]?`<div style="margin-top:8px;font-size:12px;background:rgba(255,255,255,.18);border-radius:10px;padding:8px">✨ ${esc(whyTxt[c.id])}</div>`:''}</div></div>`}).join('')
      :`<div class="empty" style="padding-top:120px">Você viu todos por aqui 🐾<br><button class="btn s sm" style="margin-top:10px" id="mReset">Recomeçar</button></div>`}</div>
@@ -3790,7 +3878,7 @@ async function loadAccount(){
   try{sessionStorage.removeItem('appet-visit')}catch(e){}
   S._hadPhoto=!!S.photo;
   await Promise.all([loadCommunity(),loadServices(),loadListings(),syncMatches(),loadBoard()]);
-  resumePayment();resumeSeller();syncWallet();ensureTerms();
+  resumePayment();resumeSeller();syncWallet();ensureTerms();setTimeout(verifyNudge,4000);
   applyBg();if(deskOn){renderDesk(new Set(S.active));refreshAll()}
 }
 async function syncProfile(){
@@ -3814,9 +3902,11 @@ function openAuth(done){
        <div class="f"><label>Senha${mode==='register'?' (mínimo 8 caracteres)':''}</label><input id="aP" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" minlength="8" required></div>
        ${mode==='register'?`<label class="row" style="gap:8px;align-items:flex-start;font-size:13px;margin:4px 0 12px"><input type="checkbox" id="aT" required style="margin-top:3px"><span>Tenho 18 anos ou mais e aceito os <a href="/termos.html" target="_blank">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank">Política de Privacidade</a>.</span></label>`:''}
        ${err?`<p style="color:#c02a2a;font-size:13px;margin-bottom:10px">${esc(err)}</p>`:''}
-       <button class="btn p" style="width:100%;justify-content:center" ${busy?'disabled':''}>${busy?'Aguarde…':mode==='login'?'Entrar':'Criar conta'}</button></form></div>`;
+       <button class="btn p" style="width:100%;justify-content:center" ${busy?'disabled':''}>${busy?'Aguarde…':mode==='login'?'Entrar':'Criar conta'}</button>
+       ${mode==='login'?'<button type="button" class="btn g sm" id="aForgot" style="width:100%;margin-top:8px;justify-content:center">Esqueci minha senha</button>':''}</form></div>`;
     $('#aX',w).onclick=()=>w.remove();
     $$('[data-am]',w).forEach(b=>b.onclick=()=>{mode=b.dataset.am;draw()});
+    const fg=$('#aForgot',w);if(fg)fg.onclick=()=>{const e=$('#aE',w).value.trim();w.remove();forgotPassword(e)};
     $('#aF',w).onsubmit=async e=>{e.preventDefault();
       vals={n:($('#aN',w)||{}).value||'',e:$('#aE',w).value.trim(),p:$('#aP',w).value};const acc=!!($('#aT',w)||{}).checked;
       draw('',true);
@@ -3835,7 +3925,7 @@ async function accountAction(){
   location.reload();
 }
 async function initServer(){
-  try{const r=await fetch('/api/health',{cache:'no-store'});if(!r.ok)return;const h=await r.json();if(!h||h.ok!==true)return;PAYCFG.stripe=!!h.stripe}catch(e){return}
+  try{const r=await fetch('/api/health',{cache:'no-store'});if(!r.ok)return;const h=await r.json();if(!h||h.ok!==true)return;PAYCFG.stripe=!!h.stripe;HEALTH=h}catch(e){return}
   SERVER=true;API_BASE='/api';
   // sem conta, nada fica guardado no aparelho: limpa dados antigos que outra pessoa possa ter deixado
   try{localStorage.removeItem('appet-profile')}catch(e){}
@@ -3880,6 +3970,7 @@ function postComposer(file,kind){
 applyBg();
 buildHome();
 const serverReady=initServer();
+serverReady.then(()=>{if(SERVER)handleAccountLinks()});
 </script>
 </body>
 </html>
