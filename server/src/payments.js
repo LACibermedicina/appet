@@ -2,7 +2,7 @@
 import Stripe from 'stripe';
 
 const env = process.env;
-const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
+export const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
 // Configuração de métodos de pagamento (cartão + Pix…) criada no painel. O ID muda entre teste e produção:
 // em produção, defina STRIPE_PMC_LIVE com o pmc_ do modo live.
 // Cada modo tem o seu ID: STRIPE_PMC_TEST e STRIPE_PMC_LIVE. O app escolhe pelo tipo da chave secreta.
@@ -77,7 +77,7 @@ export async function createPaymentLink({ userId, item, orderId, sellerAccount =
 export async function checkStripeSession(sessionId, stripeAccount = null) {
   if (!stripe || !sessionId) return { paid: false };
   const s = await stripe.checkout.sessions.retrieve(sessionId, {}, stripeAccount ? { stripeAccount } : undefined);
-  return { paid: s.payment_status === 'paid' || s.payment_status === 'no_payment_required', status: s.status };
+  return { paid: s.payment_status === 'paid' || s.payment_status === 'no_payment_required', status: s.status, paymentIntent: s.payment_intent || null };
 }
 
 /** Valida o webhook do Stripe e devolve {orderId, paid} */
@@ -89,10 +89,10 @@ export function parseStripeWebhook(rawBody, signature) {
   for (const sec of secrets) { try { ev = stripe.webhooks.constructEvent(rawBody, signature, sec); break; } catch (e) { err = e; } }
   if (!ev) throw err;
   if (ev.type === 'checkout.session.completed' && ev.data.object.payment_status === 'paid') {
-    return { orderId: ev.data.object.client_reference_id, paid: true };
+    return { orderId: ev.data.object.client_reference_id, paid: true, paymentIntent: ev.data.object.payment_intent || null };
   }
   if (ev.type === 'checkout.session.async_payment_succeeded') { // ex.: Pix confirmado depois
-    return { orderId: ev.data.object.client_reference_id, paid: true };
+    return { orderId: ev.data.object.client_reference_id, paid: true, paymentIntent: ev.data.object.payment_intent || null };
   }
   return { paid: false };
 }

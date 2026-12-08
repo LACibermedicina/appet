@@ -1,0 +1,32 @@
+name: Backup externo
+# Todo dia copia o backup mais recente da VPS para fora dela, CRIPTOGRAFADO (AES-256),
+# e guarda como artefato do GitHub por 30 dias. Sem o segredo BACKUP_PASSWORD, não faz nada.
+on:
+  schedule: [{ cron: '15 7 * * *' }]   # 04:15 em Brasília
+  workflow_dispatch:
+env:
+  HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
+  USUARIO: ${{ vars.VPS_USER || 'root' }}
+  PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copiar e criptografar
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          SENHA: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$SENHA" ]; then echo "::notice::Defina o segredo BACKUP_PASSWORD para ativar a cópia externa."; exit 0; fi
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps && chmod 600 ~/.ssh/vps
+          ssh-keyscan -T 20 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ULT=$(ssh -i ~/.ssh/vps -p "$PORTA_SSH" "$USUARIO@$HOST" "ls -1t /opt/appet/backups/appet-*.tar.gz | head -1")
+          [ -n "$ULT" ] || { echo "::error::Nenhum backup na VPS."; exit 1; }
+          scp -i ~/.ssh/vps -P "$PORTA_SSH" "$USUARIO@$HOST:$ULT" backup.tar.gz
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.tar.gz -out "$(basename "$ULT").enc" -pass env:SENHA
+          shred -u backup.tar.gz
+          echo "ARQ=$(basename "$ULT").enc" >> "$GITHUB_ENV"
+          echo "Para abrir: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ARQUIVO.enc -out backup.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: env.ARQ != ''
+        with: { name: appet-backup, path: '${{ env.ARQ }}', retention-days: 30 }

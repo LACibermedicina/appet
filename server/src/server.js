@@ -3,10 +3,13 @@ import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import nodemailer from 'nodemailer';
 import agoraToken from 'agora-token';
 import { askAI, PROMPTS } from './ai.js';
 import { privacyRouter } from './privacy.js';
+import { accountRouter } from './account.js';
+import { ordersRouter, startAutoRelease } from './orders.js';
+import { moderationRouter } from './moderation.js';
+import { sendMail, mailReady } from './mail.js';
 import { connectRouter, connectedAccountOf, accountReady } from './connect.js';
 import { PACKAGES, createPaymentLink, parseStripeWebhook, checkMercadoPago, checkStripeSession } from './payments.js';
 import { store } from './store.js';
@@ -25,8 +28,8 @@ app.set('trust proxy', 1); // atrás do nginx/Caddy
 // O webhook do Stripe precisa do corpo bruto: registre antes do express.json()
 app.post('/api/pay/webhook/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
-    const { orderId, paid } = parseStripeWebhook(req.body, req.headers['stripe-signature']);
-    if (paid) await fulfill(orderId);
+    const { orderId, paid, paymentIntent } = parseStripeWebhook(req.body, req.headers['stripe-signature']);
+    if (paid) await fulfill(orderId, paymentIntent);
     res.json({ received: true });
   } catch (e) { res.status(400).send(`Webhook: ${e.message}`); }
 });
@@ -40,6 +43,9 @@ app.use('/api', listingsRouter());
 app.use('/api', livesRouter());
 app.use('/api', connectRouter());
 app.use('/api', privacyRouter());
+app.use('/api', accountRouter());
+app.use('/api', ordersRouter());
+app.use('/api', moderationRouter());
 app.use(express.json({ limit: '2mb' }));
 
 const userOf = req => req.user.id; // sempre a conta logada
@@ -127,7 +133,7 @@ app.get('/api/pay/order/:id', requireAuth, async (req, res) => {
   const o = store.order(req.params.id);
   if (!o || o.userId !== userOf(req)) return res.sendStatus(404);
   if (o.status === 'pending' && o.provider === 'stripe' && o.providerId) {
-    try { if ((await checkStripeSession(o.providerId, o.stripeAccount)).paid) await fulfill(o.id); } catch (e) { console.warn('stripe:', e.message); }
+    try { const ck = await checkStripeSession(o.providerId, o.stripeAccount); if (ck.paid) await fulfill(o.id, ck.paymentIntent); } catch (e) { console.warn('stripe:', e.message); }
   }
   const cur = store.order(o.id);
   res.json({ orderId: cur.id, status: cur.status, item: { name: cur.item.name, amount: cur.item.amount, metadata: cur.item.metadata } });
@@ -141,39 +147,21 @@ app.post('/api/pay/webhook/mercadopago', async (req, res) => {
   } catch { res.sendStatus(200); }
 });
 
-app.post('/api/credits/spend', requireAuth, (req, res) => {
-  try { res.json(store.spend(userOf(req), Number(req.body.amount), String(req.body.reason || 'uso'))); }
-  catch (e) { res.status(e.status || 400).json({ error: e.message }); }
-});
-
-/* ---------- Brechó: escrow ---------- */
-app.post('/api/orders/:id/confirm', requireAuth, (req, res) => {
-  const o = store.order(req.params.id);
-  if (!o || o.userId !== userOf(req)) return res.sendStatus(404);
-  res.json(store.updateOrder(o.id, { status: 'released', releasedAt: new Date().toISOString() }));
-});
-
-async function fulfill(orderId) {
+async function fulfill(orderId, paymentIntent = null) {
   const o = store.order(orderId);
   if (!o || o.status !== 'pending') return; // idempotente
-  store.updateOrder(orderId, { status: o.escrow ? 'paid_held' : 'paid', paidAt: new Date().toISOString() });
+  store.updateOrder(orderId, { status: o.escrow ? 'paid_held' : 'paid', paidAt: new Date().toISOString(), ...(paymentIntent ? { paymentIntent } : {}) });
   const pkg = PACKAGES[o.item.metadata?.packageId];
   if (pkg?.credits) store.addCredits(o.userId, pkg.credits, `Compra ${pkg.name}`);
   await sendReceipt(o).catch(err => console.warn('e-mail falhou:', err.message));
 }
 
 /* ---------- E-mail ---------- */
-const mailer = env.SMTP_HOST && env.SMTP_USER ? nodemailer.createTransport({
-  host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 465), secure: env.SMTP_SECURE !== 'false',
-  auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-}) : null;
 async function sendReceipt(o) {
-  if (!mailer || !o.email) return;
-  await mailer.sendMail({
-    from: env.MAIL_FROM || env.SMTP_USER, to: o.email, subject: `APPET · recibo ${o.id}`,
-    text: `Pagamento confirmado: ${o.item.name} — R$ ${(o.item.amount / 100).toFixed(2).replace('.', ',')}\nReferência: ${o.id}`,
-  });
+  if (!o.email) return;
+  await sendMail(o.email, `APPET · recibo ${o.id}`, `Pagamento confirmado: ${o.item.name} — R$ ${(o.item.amount / 100).toFixed(2).replace('.', ',')}\nReferência: ${o.id}`);
 }
+startAutoRelease();
 
 app.get('/api/health', (_req, res) => res.json({
   ok: true,
@@ -181,7 +169,7 @@ app.get('/api/health', (_req, res) => res.json({
   video: !!(env.AGORA_APP_ID && env.AGORA_APP_CERTIFICATE),
   payments: env.PAYMENT_PROVIDER || 'stripe',
   stripe: !!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY) && (env.PAYMENT_PROVIDER || 'stripe') === 'stripe',
-  mail: !!mailer,
+  mail: mailReady(),
 }));
 
 app.listen(Number(env.PORT || 3000), env.HOST || '0.0.0.0', () => console.log(`APPET server em ${env.PUBLIC_URL || 'http://localhost:' + (env.PORT || 3000)}`));

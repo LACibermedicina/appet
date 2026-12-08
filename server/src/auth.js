@@ -7,17 +7,17 @@ import { store, UPLOADS } from './store.js';
 
 const COOKIE = 'appet_sid';
 const SESSION_DAYS = 30;
-const sha = t => crypto.createHash('sha256').update(t).digest('hex');
+export const sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const newId = p => `${p}_${crypto.randomBytes(9).toString('base64url')}`;
-const hashPassword = (pw, salt = crypto.randomBytes(16).toString('hex')) =>
+export const hashPassword = (pw, salt = crypto.randomBytes(16).toString('hex')) =>
   ({ salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') });
-const checkPassword = (pw, u) => {
+export const checkPassword = (pw, u) => {
   const h = Buffer.from(crypto.scryptSync(pw, u.salt, 64).toString('hex'));
   return h.length === Buffer.from(u.hash).length && crypto.timingSafeEqual(h, Buffer.from(u.hash));
 };
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 export const isAdmin = u => !!u && String(process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).includes(u.email);
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: isAdmin(u), terms: u.terms || null });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: isAdmin(u), terms: u.terms || null, emailVerified: !!u.emailVerified });
 export const checkPasswordOf = (u, pw) => !!u && checkPassword(pw, u);
 
 function setSession(req, res, userId) {
@@ -81,6 +81,7 @@ export function authRouter() {
     const u = store.addUser({ id: newId('usr'), email, name, ...hashPassword(password), createdAt: new Date().toISOString(), terms: { version: String(req.body.termsVersion || ''), at: new Date().toISOString() } });
     const bonus = Math.max(0, Math.round(Number(process.env.WELCOME_CREDITS || 0)));
     if (bonus) store.addCredits(u.id, bonus, 'Bônus de boas-vindas');
+    import('./account.js').then(m => m.sendVerification(req, u)).catch(() => {});
     setSession(req, res, u.id);
     res.json({ user: publicUser(u) });
   });
@@ -89,6 +90,7 @@ export function authRouter() {
     if (limited(req)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos.' });
     const u = store.userByEmail(String(req.body.email || '').trim().toLowerCase());
     if (!u || !checkPassword(String(req.body.password || ''), u)) return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    if (u.suspended) return res.status(403).json({ error: 'Conta suspensa por violação dos Termos de Uso. Fale com o suporte.' });
     setSession(req, res, u.id);
     res.json({ user: publicUser(u) });
   });

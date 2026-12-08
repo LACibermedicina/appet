@@ -99,7 +99,7 @@ export function postsRouter() {
     const kind = req.query.kind, q = norm(req.query.q).trim();
     const limit = Math.min(Number(req.query.limit) || 60, 200);
     const uid = req.user?.id;
-    const list = all().filter(p => p.visibility !== 'private' && (uid ? canSee(p, uid) : p.visibility === 'public') && (!kind || kindOf(p) === kind)
+    const list = all().filter(p => !p.hidden && p.visibility !== 'private' && (uid ? canSee(p, uid) : p.visibility === 'public') && (!kind || kindOf(p) === kind)
       && (!q || norm(`${p.text} ${p.petName}`).includes(q))).slice(0, limit);
     res.json({ posts: list.map(p => postOut(p, uid)) });
   });

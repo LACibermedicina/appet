@@ -230,6 +230,23 @@ try {
   await A('POST', `/api/lives/${lv.live.id}/end`);
   ok(!(await anon('GET', '/api/lives')).data.lives.length && (await C('POST', `/api/lives/${lv.live.id}/join`)).status === 404, 'live encerrada sai da lista e não aceita novos espectadores');
 
+  // ---- denúncias e moderação ----
+  ok((await A('POST', '/api/reports', { type: 'post', id: publico.id, reason: 'outro' })).status === 400, 'ninguém denuncia o próprio post');
+  await C('POST', '/api/reports', { type: 'post', id: publico.id, reason: 'golpe ou fraude' });
+  ok((await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === publico.id), 'uma denúncia comum não esconde o post');
+  await B('POST', '/api/reports', { type: 'post', id: publico.id, reason: 'maus-tratos' });
+  ok(!(await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === publico.id), 'denúncia de maus-tratos esconde o post na hora');
+  ok((await B('GET', '/api/admin/reports')).status === 403, 'só administradores veem a fila de moderação');
+  const fila = (await A('GET', '/api/admin/reports')).data.items;
+  ok(fila.some(x => x.targetId === publico.id && x.reports.length === 2 && x.hidden), 'a fila agrupa as denúncias do mesmo conteúdo');
+  await A('POST', '/api/admin/reports/resolve', { type: 'post', targetId: publico.id, action: 'manter' });
+  ok((await anon('GET', '/api/feed?kind=story')).data.posts.some(p => p.id === publico.id), 'moderador mantém: o post volta');
+  // ---- conta: recuperar senha e pedidos ----
+  ok((await anon('POST', '/api/auth/forgot', { email: 'ana@teste.com' })).status === 503, 'sem e-mail configurado, a recuperação avisa que não está disponível');
+  ok((await anon('POST', '/api/auth/reset', { token: 'invalido', password: 'nova-senha-123' })).status === 400, 'link de redefinição inválido é recusado');
+  ok(Array.isArray((await B('GET', '/api/me/orders')).data.orders), 'pedidos do Brechó: lista própria');
+  ok((await B('POST', '/api/orders/nao-existe/confirm')).status === 404 && (await B('POST', '/api/orders/nao-existe/dispute', { reason: 'x' })).status === 404, 'ninguém mexe em pedido que não é seu');
+  ok((await B('GET', '/api/admin/disputes')).status === 403, 'só administradores decidem disputas');
   // ---- LGPD: baixar meus dados e excluir conta ----
   const exp = await C('GET', '/api/me/export');
   ok(exp.status === 200 && exp.data.conta?.email === 'caio@teste.com' && !JSON.stringify(exp.data).includes('"hash"') && !JSON.stringify(exp.data).includes('"salt"'), 'baixar meus dados traz a conta, sem senha');

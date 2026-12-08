@@ -58,7 +58,9 @@ export function connectRouter() {
     if (!stripe) return res.json({ configured: false });
     const id = connectedAccountOf(req.user.id);
     if (!id) return res.json({ configured: true, account: null, ready: false });
-    try { cache.delete(id); res.json({ configured: true, account: id, ready: await accountReady(id) }); }
+    try { cache.delete(id); const ready = await accountReady(id);
+      if (ready) import('./orders.js').then(m => m.releasePendingFor(req.user.id)).catch(() => {}); // repassa o que estava esperando
+      res.json({ configured: true, account: id, ready }); }
     catch (e) { res.status(502).json({ error: e.message }); }
   });
 

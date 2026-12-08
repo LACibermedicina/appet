@@ -81,6 +81,8 @@ export function privacyRouter() {
     for (const s of d.services || []) { if (s.userId === id) { s.userId = anon; s.note = ''; } if (s.providerId === id) s.providerId = anon; }
     for (const l of d.ledger) if (l.userId === id) l.userId = anon;
     delete d.wallets[id];
+    d.reports = (d.reports || []).filter(x => x.by !== id);
+    for (const x of d.disputes || []) { if (x.buyerId === id) x.buyerId = anon; if (x.sellerId === id) x.sellerId = anon; }
     d.awards = (d.awards || []).filter(a => a.userId !== id);
     delete d.users[id];
     store.save();

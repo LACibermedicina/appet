@@ -133,6 +133,7 @@ if [ "$MODO" = nginx ]; then
         echo "    location / { return 301 https://\$host\$request_uri; } }"
         echo "server { listen 443 ssl; listen [::]:443 ssl; http2 on; server_name $DOMINIO;"
         echo "    ssl_certificate $CERT/fullchain.pem; ssl_certificate_key $CERT/privkey.pem;"
+        echo "    access_log /var/log/nginx/appet.access.log;"
         [ -f /etc/letsencrypt/options-ssl-nginx.conf ] && echo "    include /etc/letsencrypt/options-ssl-nginx.conf;"
         echo "$bloco_proxy"; echo "}"
       else
@@ -171,6 +172,31 @@ fi
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ok "Firewall (ufw): 80 e 443 liberadas"; fi
 
 # ---------- 5) conferência ----------
+titulo "Registros de acesso (6 meses) e backup diário"
+# Marco Civil (art. 15): guardar registros de acesso por 6 meses
+cat > /etc/logrotate.d/appet <<'LR'
+/var/log/nginx/appet.access.log {
+    daily
+    rotate 190
+    missingok
+    notifempty
+    compress
+    delaycompress
+    dateext
+    sharedscripts
+    postrotate
+        [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)" || true
+    endscript
+}
+LR
+ok "Registros de acesso guardados por 190 dias (/var/log/nginx/appet.access.log)"
+# backup diário do banco e das fotos: 14 dias + 1 por mês (6 meses)
+install -m 755 "$APP_DIR/deploy/appet-backup.sh" /usr/local/bin/appet-backup
+install -m 755 "$APP_DIR/deploy/appet-restaurar.sh" /usr/local/bin/appet-restaurar
+echo "30 3 * * * root /usr/local/bin/appet-backup >> /var/log/appet-backup.log 2>&1" > /etc/cron.d/appet-backup
+chmod 644 /etc/cron.d/appet-backup
+/usr/local/bin/appet-backup >/dev/null 2>&1 && ok "Backup feito agora e agendado para todo dia às 03:30 ($(ls /opt/appet/backups | wc -l) cópias em /opt/appet/backups)" || av "Backup falhou: veja /var/log/appet-backup.log"
+
 titulo "Conferência"
 falhou=0
 # o app pode levar alguns segundos para subir depois do restart
