@@ -21,26 +21,30 @@ Atualizado em 07/12/2026.
   - esquecer a localização;
   - limpar os dados do aparelho.
 
+## Feito nesta rodada (08/12/2026)
+
+- **Backup diário** às 03:30 do banco, das fotos e da configuração em `/opt/appet/backups` (só root): 14 cópias diárias + 1 por mês durante 6 meses. Para restaurar: `appet-restaurar` (pede confirmação e faz uma cópia do estado atual antes).
+- **Backup externo criptografado** (AES-256) pelo GitHub Actions todo dia às 04:15, guardado por 30 dias. Liga quando o segredo `BACKUP_PASSWORD` existir; o `deploy/configurar.sh` cria esse segredo.
+- **Registros de acesso** guardados por 190 dias (Marco Civil, art. 15).
+- **Denúncias** em posts, reels, lives e cadastros:
+  - denúncia de maus-tratos esconde o conteúdo na hora; 3 denúncias de pessoas diferentes também escondem;
+  - a janela **Moderação** (menu 🐾, só para `ADMIN_EMAILS`) permite remover o conteúdo, mantê-lo ou suspender o autor.
+- **Brechó:**
+  - "Recebi o item" libera o valor ao vendedor (transferência Stripe); sem confirmação nem disputa, a liberação é automática em 10 dias;
+  - "Tive um problema" abre uma disputa: o valor fica retido e as partes conversam;
+  - a equipe decide: reembolso total, reembolso de 50% (feitos pelo Stripe) ou liberar o valor ao vendedor;
+  - vendedor sem recebimentos ativos recebe automaticamente quando ativar.
+- **Conta:** "Esqueci minha senha" (link válido por 1 h, encerra as outras sessões), confirmação de e-mail e bloqueio de contas suspensas. Precisam do SMTP para enviar os e-mails.
+- **Dados da empresa** nas páginas legais: M3D.pro, São Paulo/SP, contato@m3d.pro.
+- **Assistente de chaves** `deploy/configurar.sh`: e-mail, vídeo, IA, administradores, Stripe produção e senha do backup.
+
 ## Pendências — para você
 
-1. **Preencher a identificação da empresa** nas duas páginas legais. Os campos estão marcados em amarelo: razão social, CNPJ, endereço, e-mail de contato, Encarregado (DPO), cidade do foro e provedor da VPS.
-2. **Revisão por advogado.** Os textos foram escritos com base no CDC, na LGPD, no Marco Civil e na Lei 9.605/98, mas não substituem um profissional. Pelo CDC, nenhum aviso afasta totalmente a responsabilidade perante o consumidor.
-3. **Chaves de produção do Stripe:**
-   - trocar `sk_test_`/`pk_test_` por `sk_live_`/`pk_live_`;
-   - criar os dois webhooks no modo produção;
-   - definir `STRIPE_PMC_LIVE`;
-   - trocar todas as chaves que passaram por conversas.
-4. **E-mail (SMTP)** desligado: recibos e avisos não são enviados.
-5. **Vídeo (Agora)** desligado: lives e videoconsulta não funcionam.
-6. **IA:** só o provedor gratuito está ativo. Para respostas melhores, coloque as chaves da Claude, OpenAI ou Gemini.
-7. **support.m3d.pro:** o domínio ainda não existe no DNS.
+1. **CNPJ e endereço completo** da M3D.pro nas páginas legais (o site m3d.pro não informa). Revisão por advogado.
+2. **Rodar na VPS** `bash /opt/appet/deploy/configurar.sh` para ligar e-mail, vídeo, IA e o backup externo e definir os administradores.
+3. **Stripe em produção:** quando for cobrar de verdade, use o mesmo assistente (chaves `live`, webhooks de produção e `pmc_` live). Antes, troque todas as chaves que já passaram por conversas.
+4. **support.m3d.pro:** criar o registro DNS.
 
-## Pendências — técnicas (posso fazer)
+## Decisões técnicas
 
-8. **Backup automático** do banco (`server/data.json`) e das fotos (`server/uploads/`). Hoje não há cópia: se a VPS falhar, tudo se perde.
-9. **Guardar os registros de acesso por 6 meses** (Marco Civil, art. 15). O padrão do nginx apaga antes disso.
-10. **Botão "Denunciar"** em posts, lives e cadastros, com fila de moderação.
-11. **Reembolso pelo Stripe** quando a mediação do Brechó decide a favor do comprador.
-12. **Repasse ao vendedor** que não ativou o recebimento direto, depois de confirmada a entrega.
-13. **Verificação de e-mail** no cadastro e **recuperação de senha** (dependem do item 4).
-14. **Banco de dados:** migrar de arquivo JSON para Postgres quando houver muitos usuários.
+- **Banco de dados:** continua em arquivo JSON, com gravação atômica e backup diário. Serve bem até alguns milhares de usuários. A migração para Postgres fica para quando o volume pedir.
