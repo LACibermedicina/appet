@@ -3,13 +3,31 @@ import Stripe from 'stripe';
 
 const env = process.env;
 export const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-25.dahlia' }) : null;
-// Configuração de métodos de pagamento (cartão + Pix…) criada no painel. O ID muda entre teste e produção:
-// em produção, defina STRIPE_PMC_LIVE com o pmc_ do modo live.
-// Cada modo tem o seu ID: STRIPE_PMC_TEST e STRIPE_PMC_LIVE. O app escolhe pelo tipo da chave secreta.
+// Configuração de métodos de pagamento (cartão + Pix…) criada no painel do Stripe. Opcional e por modo:
+// STRIPE_PMC_TEST (chave sk_test_) e STRIPE_PMC_LIVE (chave sk_live_). Sem ela, o Stripe usa os métodos
+// ativos por padrão na conta. Se o ID não existir nesta conta (outra conta ou outro modo), o pagamento abre
+// mesmo assim, com os métodos padrão, e o aviso aparece no log.
 const TEST_KEY = /^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || ''));
-const PMC = TEST_KEY
-  ? (env.STRIPE_PMC_TEST || 'pmc_1UjgqVEMRMOTr0U4d2NKu3ko')
-  : (env.STRIPE_PMC_LIVE || env.STRIPE_PAYMENT_METHOD_CONFIGURATION || null);
+let PMC = (TEST_KEY ? env.STRIPE_PMC_TEST : (env.STRIPE_PMC_LIVE || env.STRIPE_PAYMENT_METHOD_CONFIGURATION)) || null;
+
+/** true quando o erro do Stripe é "configuração de métodos inexistente" */
+export function isMissingPmc(e) {
+  return !!e && (e.param === 'payment_method_configuration'
+    || /No such payment_method_configuration/i.test(String(e.message || e.raw?.message || '')));
+}
+
+/** Cria a sessão com a configuração de métodos; se ela não existir na conta, repete sem ela. */
+export async function createSessionWithPmc(create, params, options, pmc = PMC) {
+  if (!pmc) return create(params, options);
+  try {
+    return await create({ ...params, payment_method_configuration: pmc }, options);
+  } catch (e) {
+    if (!isMissingPmc(e)) throw e;
+    console.warn(`[pagamento] payment_method_configuration ${pmc} não existe nesta conta Stripe (${TEST_KEY ? 'teste' : 'produção'}); usando os métodos padrão. Corrija STRIPE_PMC_${TEST_KEY ? 'TEST' : 'LIVE'} no .env.`);
+    if (pmc === PMC) PMC = null; // não tenta de novo até o próximo reinício
+    return create(params, options);
+  }
+}
 
 export const PACKAGES = {
   p1: { name: '100 créditos', credits: 100, amount: 1990 },
@@ -30,7 +48,7 @@ export async function createPaymentLink({ userId, item, orderId, sellerAccount =
     if (!stripe) throw new Error('STRIPE_SECRET_KEY ausente');
     // Sem payment_method_types: o Stripe mostra os métodos ativos no painel (Link, cartão, Pix…).
     // Formulário embutido (Checkout Studio): o pagamento acontece dentro do APPET.
-    const session = await stripe.checkout.sessions.create({
+    const params = {
       ui_mode: 'form',
       mode: 'payment',
       line_items: [{ quantity: 1, price_data: { currency: 'brl', unit_amount: item.amount, product_data: { name: item.name } } }],
@@ -44,11 +62,14 @@ export async function createPaymentLink({ userId, item, orderId, sellerAccount =
       client_reference_id: orderId,
       metadata: { userId, orderId, ...(item.metadata || {}) },
       expires_at: Math.floor(Date.now() / 1000) + 60 * 60 * 23,
-      // métodos de pagamento da plataforma (a configuração pertence à conta do APPET, não à do vendedor)
-      ...(PMC && !sellerAccount ? { payment_method_configuration: PMC } : {}),
       // vendedor com conta conectada: cobrança direta na conta dele; a taxa do APPET vai para a plataforma
       ...(sellerAccount ? { payment_intent_data: { application_fee_amount: applicationFee } } : {}),
-    }, sellerAccount ? { stripeAccount: sellerAccount } : undefined);
+    };
+    const create = (p, o) => stripe.checkout.sessions.create(p, o);
+    // a configuração de métodos pertence à conta do APPET, não à do vendedor
+    const session = sellerAccount
+      ? await create(params, { stripeAccount: sellerAccount })
+      : await createSessionWithPmc(create, params, undefined);
     return { provider, url: null, id: session.id, clientSecret: session.client_secret, stripeAccount: sellerAccount };
   }
 

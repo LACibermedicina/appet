@@ -41,7 +41,8 @@ ask STRIPE_SECRET_KEY "Chave secreta (sk_live_…)" "sk_live_" s
 ask STRIPE_PUBLISHABLE_KEY "Chave publicável (pk_live_…)" "pk_live_"
 ask STRIPE_WEBHOOK_SECRET "Webhook da plataforma — produção (whsec_…)" "whsec_" s
 ask STRIPE_CONNECT_WEBHOOK_SECRET "Webhook de contas conectadas — produção (whsec_…)" "whsec_" s
-ask STRIPE_PMC_LIVE "Configuração de métodos — produção (pmc_…)" "pmc_"
+ask STRIPE_PMC_TEST "Configuração de métodos — teste (pmc_…, opcional)" "pmc_"
+ask STRIPE_PMC_LIVE "Configuração de métodos — produção (pmc_…, opcional)" "pmc_"
 
 chmod 600 "$ENVF"
 echo; echo "── Reiniciando o APPET…"
