@@ -14,13 +14,14 @@ cd "$(dirname "$0")/.."
 APP_DIR="$(pwd)"
 APP_USER="appet"
 
-DOMINIO=""; EMAIL=""; PORTA_PEDIDA=""; ENV_NOVO=""
+DOMINIO=""; EMAIL=""; PORTA_PEDIDA=""; ENV_NOVO=""; ENV_COMUM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dominio) DOMINIO="${2:-}"; shift 2 ;;
     --email) EMAIL="${2:-}"; shift 2 ;;
     --porta) PORTA_PEDIDA="${2:-}"; shift 2 ;;
     --env) ENV_NOVO="${2:-}"; shift 2 ;;
+    --env-comum) ENV_COMUM="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "Opção desconhecida: $1" >&2; exit 2 ;;
   esac
@@ -80,6 +81,10 @@ gravar PUBLIC_URL "$URL"
 gravar HOST "127.0.0.1"
 chmod 600 "$ENVC"
 ok "Porta interna: $PORTA (somente 127.0.0.1)"
+# credenciais comuns a todos os apps m3d.pro: /etc/m3d/comum.env, administradas com m3d-env (veja ENV-COMUM.md)
+install -m 755 "$APP_DIR/deploy/m3d-env.sh" /usr/local/bin/m3d-env
+if [ -n "$ENV_COMUM" ] && [ -f "$ENV_COMUM" ]; then /usr/local/bin/m3d-env carregar "$ENV_COMUM" >/dev/null && ok "Credenciais comuns atualizadas (segredo M3D_ENV_COMUM)"; rm -f "$ENV_COMUM"; fi
+ok "Credenciais comuns: $(/usr/local/bin/m3d-env | grep -cE '^  [A-Z]' || true) chaves em /etc/m3d/comum.env (prevalecem sobre o server/.env)"
 
 # ---------- 3) dependências e serviço ----------
 titulo "Serviço"

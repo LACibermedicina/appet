@@ -48,3 +48,8 @@ Atualizado em 07/12/2026.
 ## Decisões técnicas
 
 - **Banco de dados:** continua em arquivo JSON, com gravação atômica e backup diário. Serve bem até alguns milhares de usuários. A migração para Postgres fica para quando o volume pedir.
+
+## Credenciais comuns a todos os apps (m3d-env)
+IA, e-mail, Agora, Stripe e Mercado Pago podem ficar num arquivo só, `/etc/m3d/comum.env`, que vale para o APPET,
+o CliniGraph e os próximos apps da VPS e prevalece sobre o `server/.env`. Para começar, na VPS:
+`m3d-env importar /opt/appet/server/.env && m3d-env aplicar`. Detalhes em [`ENV-COMUM.md`](ENV-COMUM.md).

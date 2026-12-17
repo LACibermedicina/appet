@@ -2,6 +2,8 @@
 # Testa de verdade cada serviço configurado no .env (rodar na VPS):  bash /opt/appet/deploy/diagnostico.sh
 cd /opt/appet/server || exit 1
 set -a; . ./.env; set +a
+# credenciais comuns (m3d-env) prevalecem, como no serviço
+if [ -r /etc/m3d/comum.env ]; then while IFS= read -r l; do [[ $l =~ ^[A-Z_][A-Z0-9_]*=.+ ]] && export "$l"; done < /etc/m3d/comum.env; fi
 echo "── IA (cada provedor separadamente)"
 for p in gemini openai claude pollinations pollinations_free; do
   r=$(AI_ORDER=$p AI_TIMEOUT_MS=25000 timeout 40 node --input-type=module -e "

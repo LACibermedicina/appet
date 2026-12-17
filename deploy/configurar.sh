@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # Assistente de chaves do APPET (rodar NA VPS, como root):   bash /opt/appet/deploy/configurar.sh
-# Pergunta só o que você quiser configurar (Enter pula), grava em /opt/appet/server/.env sem apagar o resto,
+# Pergunta só o que você quiser configurar (Enter pula). Credenciais compartilháveis (IA, e-mail, Agora, Stripe…) vão para
+# /etc/m3d/comum.env e valem para todos os apps (ENV-COMUM.md); o resto vai para /opt/appet/server/.env, sem apagar nada,
 # reinicia o app, confere e copia a configuração para o segredo APPET_ENV do GitHub.
 set -e
 ENVF=/opt/appet/server/.env
 [ -f "$ENVF" ] || { echo "❌ Não achei $ENVF. Rode na VPS do APPET."; exit 1; }
 cp "$ENVF" "$ENVF.bak.$(date +%s)"
 setkey(){ grep -v "^$1=" "$ENVF" > "$ENVF.tmp" || true; echo "$1=$2" >> "$ENVF.tmp"; mv "$ENVF.tmp" "$ENVF"; }
-cur(){ grep -E "^$1=" "$ENVF" | cut -d= -f2- | head -1; }
+# credenciais compartilháveis vão para /etc/m3d/comum.env (m3d-env); o resto, para o server/.env do APPET
+comum(){ [ -x /usr/local/bin/m3d-env ] && /usr/local/bin/m3d-env chaves | grep -qx "$1"; }
+cur(){ local v=""; if comum "$1"; then v=$(grep -E "^$1=" /etc/m3d/comum.env 2>/dev/null | cut -d= -f2- | tail -1); fi; [ -n "$v" ] || v=$(grep -E "^$1=" "$ENVF" | cut -d= -f2- | head -1); echo "$v"; }
 ask(){ # ask VAR "pergunta" [prefixo-esperado] [secreto]
   local v atual; atual=$(cur "$1"); local dica=""; [ -n "$atual" ] && dica=" [já configurado — Enter mantém]"
   if [ "$4" = s ]; then read -r -s -p "  $2$dica: " v < /dev/tty; echo; else read -r -p "  $2$dica: " v < /dev/tty; fi
   [ -z "$v" ] && return 0
   if [ -n "$3" ] && [[ "$v" != $3* ]]; then echo "    ⚠️  esperado começar com $3 — ignorado"; return 0; fi
-  setkey "$1" "$v"; echo "    ✓ $1 gravado"
+  if comum "$1"; then /usr/local/bin/m3d-env definir "$1" "$v" >/dev/null; COMUM_MUDOU=1; echo "    ✓ $1 gravado nas credenciais COMUNS (vale para todos os apps)"
+  else setkey "$1" "$v"; echo "    ✓ $1 gravado no .env do APPET"; fi
 }
+COMUM_MUDOU=0
 secao(){ echo; echo "── $1"; }
 
 secao "E-MAIL (recibos, recuperação de senha). Hostinger: smtp.hostinger.com, porta 465"
@@ -46,7 +51,7 @@ ask STRIPE_PMC_LIVE "Configuração de métodos — produção (pmc_…, opciona
 
 chmod 600 "$ENVF"
 echo; echo "── Reiniciando o APPET…"
-systemctl restart appet
+if [ "$COMUM_MUDOU" = 1 ]; then echo "   (credenciais comuns mudaram: reiniciando todos os apps que as usam)"; /usr/local/bin/m3d-env aplicar; else systemctl restart appet; fi
 PORTA=$(cur PORT); PORTA=${PORTA:-3100}
 for i in $(seq 1 30); do curl -fsS "http://127.0.0.1:$PORTA/api/health" >/dev/null 2>&1 && break; sleep 2; done
 H=$(curl -s "http://127.0.0.1:$PORTA/api/health"); echo "   $H"

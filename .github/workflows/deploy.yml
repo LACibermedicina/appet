@@ -7,6 +7,8 @@
 #   VPS_SSH_KEY   chave privada SSH com acesso de root à VPS (pode ser a mesma do revalida)
 # Segredo OPCIONAL:
 #   APPET_ENV     conteúdo completo do server/.env (chaves de IA, Agora, pagamentos, e-mail)
+#   M3D_ENV_COMUM credenciais comuns a TODOS os apps m3d.pro. Crie UMA vez como segredo da organização;
+#                 vira /etc/m3d/comum.env na VPS e prevalece sobre o server/.env (veja ENV-COMUM.md).
 # Variáveis OPCIONAIS (aba Variables), com estes padrões:
 #   VPS_HOST (159.223.22.82)  VPS_USER (root)  VPS_PORT (22)  VPS_DIR (/opt/appet)
 #   DOMINIO (appet.m3d.pro)  EMAIL_CERT (e-mail para o Let's Encrypt)
@@ -87,7 +89,18 @@ jobs:
             echo "Sem APPET_ENV: mantém o server/.env que já está na VPS."
           fi
 
+      - name: Enviar credenciais comuns (se o segredo M3D_ENV_COMUM existir)
+        env:
+          M3D_ENV_COMUM: ${{ secrets.M3D_ENV_COMUM }}
+        run: |
+          if [ -n "$M3D_ENV_COMUM" ]; then
+            printf '%s\n' "$M3D_ENV_COMUM" | $SSH "umask 077; cat > /tmp/m3d-comum.env"
+            echo "COMUM_ARG=--env-comum /tmp/m3d-comum.env" >> "$GITHUB_ENV"
+          else
+            echo "Sem M3D_ENV_COMUM: mantém /etc/m3d/comum.env como está na VPS (m3d-env)."
+          fi
+
       - name: Instalar ou atualizar, proxy reverso e HTTPS
         run: |
           EXTRA=""; [ -n "$EMAIL_CERT" ] && EXTRA="--email $EMAIL_CERT"
-          $SSH "cd '$PASTA' && $SUDO bash deploy/vps-preparar.sh --dominio '$DOMINIO' $EXTRA ${ENV_ARG:-}"
+          $SSH "cd '$PASTA' && $SUDO bash deploy/vps-preparar.sh --dominio '$DOMINIO' $EXTRA ${ENV_ARG:-} ${COMUM_ARG:-}"
