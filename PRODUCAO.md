@@ -40,7 +40,7 @@ Atualizado em 07/12/2026.
 
 ## Pendências — para você
 
-1. **CNPJ e endereço completo** da M3D.pro nas páginas legais (o site m3d.pro não informa). Revisão por advogado.
+1. **CNPJ e endereço completo** da M3D.pro: as páginas legais dizem que são informados por e-mail sob pedido; acrescente-os quando quiser (o site m3d.pro não os publica). Revisão por advogado.
 2. **Rodar na VPS** `bash /opt/appet/deploy/configurar.sh` para ligar e-mail, vídeo, IA e o backup externo e definir os administradores.
 3. **Stripe em produção:** quando for cobrar de verdade, use o mesmo assistente (chaves `live`, webhooks de produção e `pmc_` live). Antes, troque todas as chaves que já passaram por conversas.
 4. **support.m3d.pro:** criar o registro DNS.
