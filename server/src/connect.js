@@ -11,7 +11,10 @@ const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVe
 const isTest = () => /^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || ''));
 
 /** ID da conta conectada do usuário (ou null) */
-export const connectedAccountOf = userId => store.user(userId)?.stripeAccountId || null;
+// contas de teste não existem em produção (e vice-versa): guarda uma por modo
+const MODE = () => isTest() ? 'test' : 'live';
+const accountField = u => { u.stripeAccounts ??= {}; if (u.stripeAccountId && !u.stripeAccounts.test) { u.stripeAccounts.test = u.stripeAccountId; delete u.stripeAccountId; } return u.stripeAccounts; };
+export const connectedAccountOf = userId => { const u = store.user(userId); return u ? accountField(u)[MODE()] || null : null; };
 
 /** A conta já pode receber cartões? (consulta o Stripe; cache de 10 min) */
 const cache = new Map();
@@ -70,10 +73,11 @@ export function connectRouter() {
     if (req.body?.acceptTerms !== true) return res.status(400).json({ error: 'É preciso aceitar os termos do Stripe.' });
     try {
       const u = store.user(req.user.id);
-      if (!u.stripeAccountId) { const acct = await createAccount(u, req.ip); u.stripeAccountId = acct.id; store.save(); }
+      const acc = accountField(u);
+      if (!acc[MODE()]) { const a = await createAccount(u, req.ip); acc[MODE()] = a.id; store.save(); }
       const base = env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
       const link = await stripe.v2.core.accountLinks.create({
-        account: u.stripeAccountId,
+        account: acc[MODE()],
         use_case: {
           type: 'account_onboarding',
           account_onboarding: {
@@ -83,7 +87,7 @@ export function connectRouter() {
           },
         },
       });
-      res.json({ account: u.stripeAccountId, url: link.url });
+      res.json({ account: acc[MODE()], url: link.url });
     } catch (e) { res.status(502).json({ error: e.message }); }
   });
 
