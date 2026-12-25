@@ -14,6 +14,7 @@ import { connectRouter, connectedAccountOf, accountReady } from './connect.js';
 import { PACKAGES, createPaymentLink, parseStripeWebhook, checkMercadoPago, checkStripeSession } from './payments.js';
 import { store } from './store.js';
 import { authRouter, sessionMiddleware, requireAuth } from './auth.js';
+import { contaM3dRouter } from './conta-m3d.js';
 import { postsRouter } from './posts.js';
 import { circlesRouter } from './circles.js';
 import { rankingRouter } from './ranking.js';
@@ -36,6 +37,7 @@ app.post('/api/pay/webhook/stripe', express.raw({ type: 'application/json' }), a
 
 app.use(sessionMiddleware);
 app.use('/api', authRouter());
+app.use('/api', contaM3dRouter());
 app.use('/api', postsRouter());
 app.use('/api', circlesRouter());
 app.use('/api', rankingRouter());

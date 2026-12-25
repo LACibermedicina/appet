@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node test/privacidade.mjs && node test/pagamento-pmc.mjs"
+    "test": "node test/privacidade.mjs && node test/pagamento-pmc.mjs && node test/conta-m3d.mjs"
   },
   "engines": {
     "node": ">=18.17"

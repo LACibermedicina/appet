@@ -16,11 +16,11 @@ export const checkPassword = (pw, u) => {
   return h.length === Buffer.from(u.hash).length && crypto.timingSafeEqual(h, Buffer.from(u.hash));
 };
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
-export const isAdmin = u => !!u && String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).includes(u.email);
+export const isAdmin = u => !!u && (u.m3dPapel === 'admin' || String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).includes(u.email));
 const publicUser = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: isAdmin(u), terms: u.terms || null, emailVerified: !!u.emailVerified });
 export const checkPasswordOf = (u, pw) => !!u && checkPassword(pw, u);
 
-function setSession(req, res, userId) {
+export function setSession(req, res, userId) {
   const token = crypto.randomBytes(32).toString('base64url');
   store.addSession(sha(token), { userId, exp: Date.now() + SESSION_DAYS * 864e5 });
   res.setHeader('Set-Cookie', `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${req.secure ? '; Secure' : ''}`);

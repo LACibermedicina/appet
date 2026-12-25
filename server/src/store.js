@@ -19,6 +19,7 @@ export const store = {
   /* ---- contas ---- */
   userByEmail: email => Object.values(db.users).find(u => u.email === email),
   user: id => db.users[id],
+  userByM3d: sub => (sub ? Object.values(db.users).find(u => u.m3dSub === sub) : undefined),
   addUser(u) { db.users[u.id] = u; save(); return u; },
   addSession(hash, s) { db.sessions[hash] = s; save(); },
   session(hash) {

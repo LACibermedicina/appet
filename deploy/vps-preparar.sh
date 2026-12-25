@@ -66,7 +66,9 @@ livre_a_partir(){ local p="$1"; while ocupada "$p"; do p=$((p+1)); done; echo "$
 
 if [ -n "$ENV_NOVO" ] && [ -f "$ENV_NOVO" ]; then
   PORTA_ATUAL="$(lerenv PORT)"
-  { grep -vE '^(PORT|PUBLIC_URL|HOST)=' "$ENV_NOVO" | tr -d '\r'; [ -n "$PORTA_ATUAL" ] && echo "PORT=$PORTA_ATUAL" || true; } > "$ENVC.novo"
+  { grep -vE '^(PORT|PUBLIC_URL|HOST)=' "$ENV_NOVO" | tr -d '\r'; [ -n "$PORTA_ATUAL" ] && echo "PORT=$PORTA_ATUAL" || true
+    # o login central (conta m3d) é ligado no servidor: mantém essas chaves se o segredo não as trouxer
+    for k in M3D_CONTA_URL M3D_CLIENT_ID M3D_CLIENT_SECRET; do grep -qE "^$k=" "$ENV_NOVO" || { v="$(lerenv "$k")"; [ -z "$v" ] || echo "$k=$v"; }; done; } > "$ENVC.novo"
   mv "$ENVC.novo" "$ENVC"; rm -f "$ENV_NOVO"; ok "Chaves atualizadas a partir do segredo APPET_ENV"
 fi
 if [ -z "$(lerenv PORT)" ]; then

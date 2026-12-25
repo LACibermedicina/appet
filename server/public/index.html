@@ -3890,12 +3890,16 @@ async function syncProfile(){
     S._hadPhoto=!!S.photo;
   }catch(e){notify('Não foi possível salvar',e.message,'perfil',4500)}
 }
+let M3D=false;fetch('/api/auth/m3d').then(r=>r.json()).then(j=>{M3D=!!j.ativo}).catch(()=>{});
+(()=>{const q=new URLSearchParams(location.hash.slice(1)),e=q.get('m3d_erro');if(!e)return;history.replaceState(null,'',location.pathname+location.search);
+ setTimeout(()=>notify('Não foi possível entrar',{sem_acesso:'Sua conta m3d ainda não tem acesso ao APPET.',cancelado:'Login cancelado.',sessao_expirada:'A tentativa expirou. Tente de novo.',suspensa:'Conta suspensa por violação dos Termos de Uso. Fale com o suporte.',nao_configurado:'O login com a conta m3d ainda não foi configurado.'}[e]||'Falha no login com a conta m3d ('+e+').','perfil',6000),800)})();
 function openAuth(done){
   let mode='login',vals={n:'',e:'',p:''};
   const w=document.createElement('div');w.className='modalwrap';document.body.appendChild(w);
   const draw=(err='',busy=false)=>{
     w.innerHTML=`<div class="modal" style="width:min(420px,100%)"><div class="between"><span class="logo"><span class="pawmark">🐾</span>APPET</span><button class="btn g sm" id="aX">✕</button></div>
       <h2 style="margin-top:14px">${mode==='login'?'Entrar':'Criar conta'}</h2><p class="m">Seus dados ficam na sua conta. Ninguém vê seu e-mail, e só aparece o que você publicar para a comunidade.</p>
+      ${M3D?`<a class="btn p" href="/api/auth/m3d/entrar" style="text-decoration:none;width:100%;justify-content:center;gap:8px;margin:4px 0 6px"><b style="font-size:11px;background:rgba(255,255,255,.25);border-radius:5px;padding:2px 6px">m3d</b>Continuar com a conta m3d</a><p class="m" style="text-align:center;font-size:12px;margin:0 0 10px">Google, Microsoft ou Apple · ou use e-mail e senha abaixo</p>`:''}
       <div class="tabs"><button data-am="login" class="${mode==='login'?'on':''}">Entrar</button><button data-am="register" class="${mode==='register'?'on':''}">Criar conta</button></div>
       <form id="aF">${mode==='register'?`<div class="f"><label>Seu nome</label><input id="aN" autocomplete="name" value="${esc(vals.n)}"></div>`:''}
        <div class="f"><label>E-mail</label><input id="aE" type="email" autocomplete="email" required value="${esc(vals.e)}"></div>
