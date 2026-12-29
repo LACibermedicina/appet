@@ -1,0 +1,16 @@
+# Publica o Barbapp (repositório LACibermedicina/Barbapp) em barbapp.m3d.pro usando a chave SSH deste repositório,
+# sem copiá-la. As chaves de IA são lidas no próprio servidor. Só roda à mão: Actions > Publicar Barbapp > Run workflow.
+# Segredos opcionais: BARBAPP_ADMIN_EMAIL e BARBAPP_ADMIN_SENHA (primeiro administrador), BARBAPP_ENV (chaves só do Barbapp).
+name: Publicar Barbapp
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  barbapp:
+    uses: LACibermedicina/Barbapp/.github/workflows/publicar.yml@main
+    secrets:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      ADMIN_EMAIL: ${{ secrets.BARBAPP_ADMIN_EMAIL }}
+      ADMIN_SENHA: ${{ secrets.BARBAPP_ADMIN_SENHA }}
+      BARBAPP_ENV: ${{ secrets.BARBAPP_ENV }}
