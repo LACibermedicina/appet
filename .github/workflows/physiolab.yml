@@ -30,4 +30,8 @@ jobs:
           echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
       - name: Conferir a renovação do certificado (simulação)
         run: |
-          $SSH "certbot renew --cert-name physiolab.m3d.pro --dry-run 2>&1 | grep -iE 'succe|fail|error' | head -5; systemctl is-active certbot.timer snap.certbot.renew.timer; nginx -t 2>&1 | tail -1; systemctl show physiolab-m3d -p MemoryCurrent -p NRestarts; stat -c '%a %U %s bytes' /root/physiolab-acesso.txt" </dev/null
+          $SSH "bash -s" <<'FIM'
+          which certbot; grep -E '^(authenticator|installer|webroot_path|\[)|^physiolab' /etc/letsencrypt/renewal/physiolab.m3d.pro.conf
+          echo '--- acme'; echo teste > /var/www/html/.teste-physiolab 2>/dev/null; mkdir -p /var/www/html/.well-known/acme-challenge; echo okacme > /var/www/html/.well-known/acme-challenge/teste-physiolab; curl -s -m 10 http://physiolab.m3d.pro/.well-known/acme-challenge/teste-physiolab; rm -f /var/www/html/.well-known/acme-challenge/teste-physiolab /var/www/html/.teste-physiolab
+          echo '--- dry-run'; timeout 200 certbot renew --cert-name physiolab.m3d.pro --dry-run </dev/null 2>&1 | grep -v '^- -' | tail -12
+          FIM
