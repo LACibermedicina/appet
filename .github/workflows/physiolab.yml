@@ -30,4 +30,4 @@ jobs:
           echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
       - name: Conferir a renovação do certificado (simulação)
         run: |
-          $SSH "certbot renew --cert-name physiolab.m3d.pro --dry-run 2>&1 | grep -iE 'success|fail|error' | head -5; systemctl is-active certbot.timer snap.certbot.renew.timer; nginx -t 2>&1 | tail -1; systemctl show physiolab-m3d -p MemoryCurrent -p NRestarts; stat -c '%a %U %s bytes' /root/physiolab-acesso.txt" </dev/null
+          $SSH "certbot renew --cert-name physiolab.m3d.pro --dry-run 2>&1 | grep -iE 'succe|fail|error' | head -5; systemctl is-active certbot.timer snap.certbot.renew.timer; nginx -t 2>&1 | tail -1; systemctl show physiolab-m3d -p MemoryCurrent -p NRestarts; stat -c '%a %U %s bytes' /root/physiolab-acesso.txt" </dev/null
