@@ -29,10 +29,16 @@ jobs:
           echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
       - name: Diagnóstico (somente leitura)
         run: |
-          echo "DNS physiolab.m3d.pro: $(dig +short A physiolab.m3d.pro | tr '\n' ' ')"
           $SSH "bash -s" <<'FIM'
-          . /etc/os-release; echo "$PRETTY_NAME"; nproc; free -m | sed -n 2,3p; df -h / | tail -1
-          for s in nginx caddy docker postgresql; do echo "$s: $(systemctl is-active $s 2>/dev/null)"; done
-          command -v psql >/dev/null && psql --version; command -v docker >/dev/null && docker --version; command -v node >/dev/null && node -v
-          echo "physiolab existente: $(ls -d /opt/physiolab* /etc/nginx/sites-enabled/*physiolab* 2>/dev/null | tr '\n' ' ')"
+          for f in /etc/nginx/sites-enabled/*; do echo "## $f -> $(readlink -f $f)"; grep -nE '^\s*(server_name|listen|proxy_pass|root|location|ssl_certificate )' "$f" | grep -iE 'physio|proxy|root|location|listen|ssl' | head -$(grep -qi physiolab "$f" && echo 40 || echo 0); done | grep -iA40 physio | head -70
+          grep -lr 'physiolab.m3d.pro' /etc/nginx/ 2>/dev/null
+          for d in /opt/physiolab-3041 /opt/physiolab-3045; do echo "== $d ($(du -sh $d | cut -f1), $(stat -c %y $d | cut -c1-16))"; ls -la --time-style=long-iso $d | awk '{print $6,$7,$8}' | tail -n +2 | head -40; git -C $d -c safe.directory='*' remote get-url origin 2>/dev/null | sed 's#//[^@]*@#//#'; git -C $d -c safe.directory='*' log -1 --format='%h %ad %s' 2>/dev/null; grep -E '"(name|version)"' $d/package.json 2>/dev/null; done
+          systemctl list-units --type=service --all --no-legend --plain | grep -iE 'physio' ; docker ps -a --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}' | grep -i physio
+          command -v pm2 >/dev/null && pm2 jlist 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{JSON.parse(s).filter(x=>/physio/i.test(x.name+x.pm2_env.pm_cwd)).forEach(x=>console.log("pm2",x.name,x.pm2_env.status,x.pm2_env.pm_cwd,"restarts",x.pm2_env.restart_time))}catch(e){}})'
+          ss -ltn | grep -E ':(3041|3045)\b'
+          sudo -u postgres psql -Atc "select datname, pg_size_pretty(pg_database_size(datname)) from pg_database where datname ilike '%physio%'"
+          for p in 3041 3045; do echo "porta $p: $(curl -s -m 8 -o /tmp/x -w '%{http_code}' http://127.0.0.1:$p/) $(grep -o '<title>[^<]*' /tmp/x | head -1)"; done
+          curl -s -m 15 -o /tmp/x -w 'https://physiolab.m3d.pro %{http_code}\n' https://physiolab.m3d.pro/; grep -o '<title>[^<]*' /tmp/x | head -1; rm -f /tmp/x
+          ls -d /etc/letsencrypt/live/*physio* 2>/dev/null
+          echo "== espaço"; docker system df 2>/dev/null; du -xsh /var/log /var/lib/docker /root /opt /tmp /var/cache 2>/dev/null
           FIM
