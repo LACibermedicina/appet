@@ -33,5 +33,5 @@ jobs:
           $SSH "bash -s" <<'FIM'
           which certbot; grep -E '^(authenticator|installer|webroot_path|\[)|^physiolab' /etc/letsencrypt/renewal/physiolab.m3d.pro.conf
           echo '--- acme'; echo teste > /var/www/html/.teste-physiolab 2>/dev/null; mkdir -p /var/www/html/.well-known/acme-challenge; echo okacme > /var/www/html/.well-known/acme-challenge/teste-physiolab; curl -s -m 10 http://physiolab.m3d.pro/.well-known/acme-challenge/teste-physiolab; rm -f /var/www/html/.well-known/acme-challenge/teste-physiolab /var/www/html/.teste-physiolab
-          echo '--- dry-run'; timeout 200 certbot renew --cert-name physiolab.m3d.pro --dry-run </dev/null 2>&1 | grep -v '^- -' | tail -12
+          echo '--- dry-run'; timeout 200 certbot renew --cert-name physiolab.m3d.pro --dry-run --no-random-sleep-on-renew </dev/null 2>&1 | grep -v '^- -' | tail -12
           FIM
