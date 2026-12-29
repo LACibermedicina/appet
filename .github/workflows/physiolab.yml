@@ -1,0 +1,38 @@
+# TEMPORÁRIO (só neste branch): instala o PhysioLab (LACibermedicina/physiolab.m3d) na mesma VPS, com a chave deste repositório.
+name: PhysioLab na VPS
+on:
+  push:
+    branches: [instalar-physiolab]
+permissions:
+  contents: read
+concurrency:
+  group: publicar-vps
+  cancel-in-progress: false
+env:
+  HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
+  USUARIO: ${{ vars.VPS_USER || 'root' }}
+  PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Preparar SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Falta o segredo VPS_SSH_KEY."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps && chmod 600 ~/.ssh/vps
+          for i in 1 2 3 4 5 6; do ssh-keyscan -T 15 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break; sleep 20; done
+          [ -s ~/.ssh/known_hosts ] || { echo "::error::A VPS não respondeu no SSH."; exit 1; }
+          echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
+      - name: Diagnóstico (somente leitura)
+        run: |
+          echo "DNS physiolab.m3d.pro: $(dig +short A physiolab.m3d.pro | tr '\n' ' ')"
+          $SSH "bash -s" <<'FIM'
+          . /etc/os-release; echo "$PRETTY_NAME"; nproc; free -m | sed -n 2,3p; df -h / | tail -1
+          for s in nginx caddy docker postgresql; do echo "$s: $(systemctl is-active $s 2>/dev/null)"; done
+          command -v psql >/dev/null && psql --version; command -v docker >/dev/null && docker --version; command -v node >/dev/null && node -v
+          echo "physiolab existente: $(ls -d /opt/physiolab* /etc/nginx/sites-enabled/*physiolab* 2>/dev/null | tr '\n' ' ')"
+          FIM
