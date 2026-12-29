@@ -18,12 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v5
-        with: { repository: LACibermedicina/physiolab.m3d, ref: '${{ env.VERSAO }}' }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Compilar o pacote
-        run: bash deploy/empacotar.sh > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }
       - name: Preparar SSH
         env:
           KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -34,13 +28,6 @@ jobs:
           for i in 1 2 3 4 5 6; do ssh-keyscan -T 15 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break; sleep 20; done
           [ -s ~/.ssh/known_hosts ] || { echo "::error::A VPS não respondeu no SSH."; exit 1; }
           echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
-      - name: Publicar o PhysioLab
+      - name: Conferir a renovação do certificado (simulação)
         run: |
-          sites() { for d in appet.m3d.pro os.m3d.pro revalida.m3d.pro clinigraph.m3d.pro radia.m3d.pro; do echo "$d $(curl -s -o /dev/null -m 20 -w '%{http_code}' https://$d/)"; done; }
-          sites > /tmp/antes
-          tar czf - pacote | $SSH "set -e; mkdir -p /opt/physiolab.m3d; cd /opt/physiolab.m3d; rm -rf /opt/physiolab.m3d/novo /opt/physiolab.m3d/pacote; tar xzf -; mv pacote novo"
-          $SSH "bash /opt/physiolab.m3d/novo/deploy/vps-preparar.sh --dominio physiolab.m3d.pro"
-          echo "== outros sites (antes | depois)"; sites > /tmp/depois; paste -d'|' /tmp/antes /tmp/depois
-          echo "== de fora"; for u in / /app.js /vendor/three.module.min.js /portal/ /portal/js/config.js /api/health /api/pacientes; do curl -s -o /tmp/x -m 20 -w "$u %{http_code} %{content_type} %{size_download}\n" https://physiolab.m3d.pro$u; done
-          curl -s https://physiolab.m3d.pro/portal/js/config.js; curl -sI http://physiolab.m3d.pro/ | head -4
-          $SSH "systemctl is-active physiolab-m3d nginx; df -h / | tail -1; free -m | sed -n 2,3p; journalctl -u physiolab-m3d -n 4 --no-pager -o cat"
+          $SSH "certbot renew --cert-name physiolab.m3d.pro --dry-run 2>&1 | grep -iE 'success|fail|error' | head -5; systemctl is-active certbot.timer snap.certbot.renew.timer; nginx -t 2>&1 | tail -1; systemctl show physiolab-m3d -p MemoryCurrent -p NRestarts; stat -c '%a %U %s bytes' /root/physiolab-acesso.txt" </dev/null
