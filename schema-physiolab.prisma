@@ -1,9 +1,42 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
 
-enum Role { FISIOTERAPEUTA_GENERALISTA FISIOTERAPEUTA_ESPECIALISTA MEDICO NUTRICIONISTA PACIENTE CUIDADOR GESTOR_CLINICA }
-enum Especialidade { MUSCULO_ESQUELETICA ESPORTIVA RESPIRATORIA_UTI NEURO_FUNCIONAL GERONTOLOGIA PELVICA DERMATOFUNCIONAL OUTROS }
-enum StatusPaciente { TRIAGEM EM_TRATAMENTO ALTA FALTOSO ARQUIVADO }
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+
+enum Role {
+  FISIOTERAPEUTA_GENERALISTA
+  FISIOTERAPEUTA_ESPECIALISTA
+  MEDICO
+  NUTRICIONISTA
+  PACIENTE
+  CUIDADOR
+  GESTOR_CLINICA
+}
+
+enum Especialidade {
+  MUSCULO_ESQUELETICA
+  ESPORTIVA
+  RESPIRATORIA_UTI
+  NEURO_FUNCIONAL
+  GERONTOLOGIA
+  PELVICA
+  DERMATOFUNCIONAL
+  OUTROS
+}
+
+enum StatusPaciente {
+  TRIAGEM
+  EM_TRATAMENTO
+  ALTA
+  FALTOSO
+  ARQUIVADO
+}
+
 
 model Usuario {
   id               String          @id @default(uuid())
