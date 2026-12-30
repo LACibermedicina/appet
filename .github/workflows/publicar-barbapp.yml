@@ -1,14 +1,57 @@
-# Publica o Barbapp (repositório LACibermedicina/Barbapp) em barbapp.m3d.pro usando a chave SSH deste repositório,
-# sem copiá-la. As chaves de IA são lidas no próprio servidor. Só roda à mão: Actions > Publicar Barbapp > Run workflow.
-# Segredos opcionais: BARBAPP_ADMIN_EMAIL e BARBAPP_ADMIN_SENHA, ou ADMIN_EMAIL e ADMIN_SENHA (primeiro administrador), BARBAPP_ENV (chaves só do Barbapp).
+# Rotina do Barbapp (LACibermedicina/Barbapp, em barbapp.m3d.pro): confere as credenciais, copia para o repositório dele
+# as que existirem aqui, publica no servidor e escreve um relatório. Nunca mostra valores. Só roda à mão.
+# Segredos deste repositório:
+#   VPS_SSH_KEY                                  já existe
+#   BARBAPP_ADMIN_EMAIL e BARBAPP_ADMIN_SENHA    primeiro administrador (senha com 10 caracteres ou mais)
+#   BARBAPP_TOKEN                                opcional: token restrito ao Barbapp com "Secrets: Read and write"; apague depois de usar
+#   BARBAPP_ENV                                  opcional: linhas CHAVE=valor só do Barbapp
 name: Publicar Barbapp
 on:
   workflow_dispatch:
+    inputs:
+      pagamento:
+        description: Pagamento online
+        type: choice
+        options: [manter, ligar, desligar]
+        default: manter
+      webhook_stripe:
+        description: Criar webhook do Stripe (na conta Stripe do APPET)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
-  barbapp:
+  credenciais:
+    runs-on: ubuntu-latest
+    env:
+      R: LACibermedicina/Barbapp
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      ADMIN_EMAIL: ${{ secrets.BARBAPP_ADMIN_EMAIL || secrets.ADMIN_EMAIL }}
+      ADMIN_SENHA: ${{ secrets.BARBAPP_ADMIN_SENHA || secrets.ADMIN_SENHA }}
+      BARBAPP_ENV: ${{ secrets.BARBAPP_ENV }}
+      GH_TOKEN: ${{ secrets.BARBAPP_TOKEN }}
+    steps:
+      - name: Conferir e copiar
+        run: |
+          rel() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
+          rel "### Credenciais do Barbapp"; rel ""; rel "| Credencial | Situação aqui | Cópia no Barbapp |"; rel "| --- | --- | --- |"
+          ERRO=0
+          linha() { # nome, situação ("ok" copia)
+            local c="não copiada (sem BARBAPP_TOKEN)"
+            if [ "$2" != ok ]; then c="não"; elif [ -n "$GH_TOKEN" ]; then if printf '%s' "${!1}" | gh secret set "$1" -R "$R" >/dev/null 2>&1; then c="copiada"; else c="**falhou**"; ERRO=1; fi; fi
+            rel "| \`$1\` | $2 | $c |"; echo "$1: $2; cópia: $c"; }
+          [ -n "$VPS_SSH_KEY" ] && linha VPS_SSH_KEY ok || linha VPS_SSH_KEY "**falta**"
+          if [ -z "$ADMIN_EMAIL" ]; then linha ADMIN_EMAIL "**falta**: crie BARBAPP_ADMIN_EMAIL"; elif [[ $ADMIN_EMAIL =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then linha ADMIN_EMAIL ok; else linha ADMIN_EMAIL "**inválido**: não parece um e-mail"; fi
+          if [ -z "$ADMIN_SENHA" ]; then linha ADMIN_SENHA "**falta**: crie BARBAPP_ADMIN_SENHA"; elif [ ${#ADMIN_SENHA} -ge 10 ]; then linha ADMIN_SENHA ok; else linha ADMIN_SENHA "**curta**: use 10 caracteres ou mais"; fi
+          [ -n "$BARBAPP_ENV" ] && linha BARBAPP_ENV ok || linha BARBAPP_ENV "opcional, não usada"
+          rel ""; rel "[Criar segredos](https://github.com/$GITHUB_REPOSITORY/settings/secrets/actions). As chaves de IA e do Stripe são lidas no servidor."
+          [ $ERRO = 0 ] || echo "::warning::O BARBAPP_TOKEN não pôde gravar no Barbapp. Confira se ele inclui o repositório e a permissão Secrets: Read and write, e se não venceu."
+  publicar:
+    needs: credenciais
     uses: LACibermedicina/Barbapp/.github/workflows/publicar.yml@main
+    with:
+      pagamento: ${{ inputs.pagamento }}
+      webhook_stripe: ${{ inputs.webhook_stripe }}
     secrets:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       ADMIN_EMAIL: ${{ secrets.BARBAPP_ADMIN_EMAIL || secrets.ADMIN_EMAIL }}
