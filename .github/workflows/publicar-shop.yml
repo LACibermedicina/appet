@@ -20,8 +20,9 @@ jobs:
         run: |
           F=0; falta() { echo "::error::$*"; F=1; }
           [ -n "$K" ] || falta "Falta o segredo VPS_SSH_KEY."
-          if [ -z "$E" ]; then falta "Crie o segredo SHOP_ADMIN_EMAIL."; elif ! [[ $E =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then falta "SHOP_ADMIN_EMAIL não parece um e-mail."; fi
-          if [ -z "$S" ]; then falta "Crie o segredo SHOP_ADMIN_SENHA."; elif [ ${#S} -lt 12 ]; then falta "SHOP_ADMIN_SENHA é curta: use 12 caracteres ou mais."; fi
+          [ -n "$E" ] && [ -n "$S" ] || echo "::warning::Sem SHOP_ADMIN_EMAIL e SHOP_ADMIN_SENHA o app entra no ar, mas ainda sem Master. Crie os dois e publique de novo."
+          if [ -n "$E" ] && ! [[ $E =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then falta "SHOP_ADMIN_EMAIL não parece um e-mail."; fi
+          if [ -n "$S" ] && [ ${#S} -lt 12 ]; then falta "SHOP_ADMIN_SENHA é curta: use 12 caracteres ou mais."; fi
           [ $F = 0 ] || { echo "Criar segredos: https://github.com/$GITHUB_REPOSITORY/settings/secrets/actions" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
   publicar:
     needs: credenciais
