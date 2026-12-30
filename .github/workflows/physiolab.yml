@@ -12,12 +12,18 @@ env:
   HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
   USUARIO: ${{ vars.VPS_USER || 'root' }}
   PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
-  VERSAO: bdd9ecf5573e83a31010aedf9978c24fe4743954
+  VERSAO: 67ff8d263dcfa7f86b9f9baea5f9d74b944f3618
 jobs:
   publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v5
+        with: { repository: LACibermedicina/physiolab.m3d, ref: '${{ env.VERSAO }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Compilar o pacote
+        run: bash deploy/empacotar.sh > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }
       - name: Preparar SSH
         env:
           KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -28,10 +34,13 @@ jobs:
           for i in 1 2 3 4 5 6; do ssh-keyscan -T 15 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break; sleep 20; done
           [ -s ~/.ssh/known_hosts ] || { echo "::error::A VPS não respondeu no SSH."; exit 1; }
           echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
-      - name: Conferir a renovação do certificado (simulação)
+      - name: Publicar o PhysioLab
         run: |
-          $SSH "bash -s" <<'FIM'
-          which certbot; grep -E '^(authenticator|installer|webroot_path|\[)|^physiolab' /etc/letsencrypt/renewal/physiolab.m3d.pro.conf
-          echo '--- acme'; echo teste > /var/www/html/.teste-physiolab 2>/dev/null; mkdir -p /var/www/html/.well-known/acme-challenge; echo okacme > /var/www/html/.well-known/acme-challenge/teste-physiolab; curl -s -m 10 http://physiolab.m3d.pro/.well-known/acme-challenge/teste-physiolab; rm -f /var/www/html/.well-known/acme-challenge/teste-physiolab /var/www/html/.teste-physiolab
-          echo '--- dry-run'; timeout 200 certbot renew --cert-name physiolab.m3d.pro --dry-run --no-random-sleep-on-renew </dev/null 2>&1 | grep -v '^- -' | tail -12
-          FIM
+          sites() { for d in appet.m3d.pro os.m3d.pro revalida.m3d.pro clinigraph.m3d.pro radia.m3d.pro; do echo "$d $(curl -s -o /dev/null -m 20 -w '%{http_code}' https://$d/)"; done; }
+          sites > /tmp/antes
+          tar czf - pacote | $SSH "set -e; mkdir -p /opt/physiolab.m3d; cd /opt/physiolab.m3d; rm -rf /opt/physiolab.m3d/novo /opt/physiolab.m3d/pacote; tar xzf -; mv pacote novo"
+          $SSH "bash /opt/physiolab.m3d/novo/deploy/vps-preparar.sh --dominio physiolab.m3d.pro"
+          echo "== outros sites (antes | depois)"; sites > /tmp/depois; paste -d'|' /tmp/antes /tmp/depois
+          echo "== de fora"; for u in / /app.js /nucleo.js /saude.js /ilha/ /academia/ /api/academia /api/auth/eu /vendor/three.module.min.js /portal/ /portal/js/config.js /api/health /api/pacientes; do curl -s -o /tmp/x -m 20 -w "$u %{http_code} %{content_type} %{size_download}\n" https://physiolab.m3d.pro$u; done
+          curl -s https://physiolab.m3d.pro/portal/js/config.js; curl -sI http://physiolab.m3d.pro/ | head -4
+          $SSH "systemctl is-active physiolab-m3d nginx; df -h / | tail -1; free -m | sed -n 2,3p; journalctl -u physiolab-m3d -n 4 --no-pager -o cat"
