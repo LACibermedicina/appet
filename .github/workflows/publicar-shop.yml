@@ -1,0 +1,33 @@
+# Publica a loja comunitária (LACibermedicina/shop, pasta comunidade/) em shop.m3d.pro. Nunca mostra valores. Só roda à mão.
+# Segredos deste repositório:
+#   VPS_SSH_KEY                              já existe
+#   SHOP_ADMIN_EMAIL e SHOP_ADMIN_SENHA      primeiro Master (senha com 12 caracteres ou mais); usados uma única vez
+#   SHOP_ANTHROPIC_KEY                       opcional: tradução automática
+name: Publicar Shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  credenciais:
+    runs-on: ubuntu-latest
+    env:
+      K: ${{ secrets.VPS_SSH_KEY }}
+      E: ${{ secrets.SHOP_ADMIN_EMAIL }}
+      S: ${{ secrets.SHOP_ADMIN_SENHA }}
+    steps:
+      - name: Conferir segredos
+        run: |
+          F=0; falta() { echo "::error::$*"; F=1; }
+          [ -n "$K" ] || falta "Falta o segredo VPS_SSH_KEY."
+          if [ -z "$E" ]; then falta "Crie o segredo SHOP_ADMIN_EMAIL."; elif ! [[ $E =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then falta "SHOP_ADMIN_EMAIL não parece um e-mail."; fi
+          if [ -z "$S" ]; then falta "Crie o segredo SHOP_ADMIN_SENHA."; elif [ ${#S} -lt 12 ]; then falta "SHOP_ADMIN_SENHA é curta: use 12 caracteres ou mais."; fi
+          [ $F = 0 ] || { echo "Criar segredos: https://github.com/$GITHUB_REPOSITORY/settings/secrets/actions" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+  publicar:
+    needs: credenciais
+    uses: LACibermedicina/shop/.github/workflows/publicar.yml@main
+    secrets:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SHOP_ADMIN_EMAIL: ${{ secrets.SHOP_ADMIN_EMAIL }}
+      SHOP_ADMIN_SENHA: ${{ secrets.SHOP_ADMIN_SENHA }}
+      SHOP_ANTHROPIC_KEY: ${{ secrets.SHOP_ANTHROPIC_KEY }}
