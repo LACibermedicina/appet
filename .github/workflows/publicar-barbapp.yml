@@ -18,6 +18,10 @@ on:
         description: Criar webhook do Stripe (na conta Stripe do APPET)
         type: boolean
         default: false
+      testar_pagamento:
+        description: Testar o Stripe (abre e encerra uma sessão, sem cobrar)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -52,6 +56,7 @@ jobs:
     with:
       pagamento: ${{ inputs.pagamento }}
       webhook_stripe: ${{ inputs.webhook_stripe }}
+      testar_pagamento: ${{ inputs.testar_pagamento }}
     secrets:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       ADMIN_EMAIL: ${{ secrets.BARBAPP_ADMIN_EMAIL || secrets.ADMIN_EMAIL }}
