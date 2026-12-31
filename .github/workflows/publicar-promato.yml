@@ -1,0 +1,11 @@
+# Publica o proMato (LACibermedicina/promato) em promato.m3d.pro com a chave da VPS que já existe aqui. Só roda à mão.
+name: Publicar proMato
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publicar:
+    uses: LACibermedicina/promato/.github/workflows/deploy.yml@main
+    secrets:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
