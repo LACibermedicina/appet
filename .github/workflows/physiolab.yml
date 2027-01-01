@@ -12,7 +12,7 @@ env:
   HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
   USUARIO: ${{ vars.VPS_USER || 'root' }}
   PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
-  VERSAO: 330489a35ca375fc5437142501a768b255503a49
+  VERSAO: 4b5f13160a9ab93bcfb8e691b776eed9f9e8004e
 jobs:
   publicar:
     runs-on: ubuntu-latest
