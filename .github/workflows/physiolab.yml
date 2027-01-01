@@ -12,7 +12,7 @@ env:
   HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
   USUARIO: ${{ vars.VPS_USER || 'root' }}
   PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
-  VERSAO: 67ff8d263dcfa7f86b9f9baea5f9d74b944f3618
+  VERSAO: 330489a35ca375fc5437142501a768b255503a49
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -43,4 +43,12 @@ jobs:
           echo "== outros sites (antes | depois)"; sites > /tmp/depois; paste -d'|' /tmp/antes /tmp/depois
           echo "== de fora"; for u in / /app.js /nucleo.js /saude.js /ilha/ /academia/ /api/academia /api/auth/eu /vendor/three.module.min.js /portal/ /portal/js/config.js /api/health /api/pacientes; do curl -s -o /tmp/x -m 20 -w "$u %{http_code} %{content_type} %{size_download}\n" https://physiolab.m3d.pro$u; done
           curl -s https://physiolab.m3d.pro/portal/js/config.js; curl -sI http://physiolab.m3d.pro/ | head -4
+          echo "== producao (so contagens)"
+          $SSH "bash -s" <<'FIM'
+          systemctl is-enabled physiolab-m3d physiolab-m3d-backup.timer nginx postgresql; systemctl list-timers --no-legend 2>/dev/null | grep -E 'physiolab|certbot' | cut -c1-120
+          stat -c '%a %U' /opt/physiolab.m3d/physiolab.env /opt/physiolab.m3d/backups /root/physiolab-acesso.txt
+          ls /opt/physiolab.m3d/backups | wc -l; systemctl show physiolab-m3d-backup.service -p Result; cd /
+          sudo -u postgres psql -d physiolab_m3d -Atc 'select count(*)||$$ contas, $$||count(*) filter (where "trocarSenha")||$$ com senha provisoria$$ from "Usuario"' 2>&1 | grep -v '@'
+          sudo -u postgres psql -d physiolab_m3d -Atc 'select $$administradores: $$||count(*) from "AcademiaDoc" where tipo=$$membro$$ and dados->>$$nivel$$=$$ADMIN$$' 2>&1 | grep -v '@'
+          FIM
           $SSH "systemctl is-active physiolab-m3d nginx; df -h / | tail -1; free -m | sed -n 2,3p; journalctl -u physiolab-m3d -n 4 --no-pager -o cat"
